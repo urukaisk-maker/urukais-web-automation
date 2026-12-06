@@ -1,47 +1,248 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Urukais KLick: automatizaciones para el desarrollo web profesional.">
-  <title>Urukais KLick ⚡ Automatización web</title>
-  <style>
-    :root { --ink:#0d0d14; --paper:#fff4e6; --magenta:#ff3d7f; --cyan:#00e5ff; --yellow:#ffd23f; --violet:#7b2cbf; }
-    * { box-sizing:border-box; margin:0; padding:0; }
-    body { background:var(--paper); color:var(--ink); font-family:system-ui,sans-serif; line-height:1.6; overflow-x:hidden; }
-    header { background:var(--magenta); border-bottom:6px solid var(--ink); padding:4rem 1.5rem 5rem; text-align:center; }
-    .logo { font-weight:900; font-size:clamp(3rem,10vw,6.5rem); color:var(--yellow); letter-spacing:2px; text-shadow:5px 5px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink); transform:rotate(-2deg); display:inline-block; }
-    .tagline { display:inline-block; margin-top:1rem; background:var(--ink); color:var(--paper); padding:.5rem 1.2rem; font-weight:700; transform:skew(-8deg); box-shadow:6px 6px 0 var(--cyan); }
-    main { max-width:1100px; margin:0 auto; padding:3rem 1.25rem; }
-    h2 { display:inline-block; background:var(--cyan); padding:0 .6rem; border:4px solid var(--ink); box-shadow:6px 6px 0 var(--ink); font-size:2rem; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:1.75rem; margin-top:2rem; }
-    .card { background:#fff; border:4px solid var(--ink); box-shadow:8px 8px 0 var(--ink); padding:1.5rem; position:relative; transition:transform .15s, box-shadow .15s; }
-    .card:hover { transform:translate(-4px,-4px); box-shadow:12px 12px 0 var(--magenta); }
-    .num { position:absolute; top:-18px; left:-14px; width:50px; height:50px; display:grid; place-items:center; background:var(--violet); color:#fff; border:4px solid var(--ink); border-radius:50%; font-weight:900; font-size:1.4rem; }
-    .card:nth-child(even) .num { background:var(--magenta); }
-    .card h3 { font-size:1.3rem; margin:.4rem 0 .5rem; }
-    .tag { display:inline-block; margin-top:.8rem; font-size:.78rem; font-weight:700; background:var(--yellow); border:2px solid var(--ink); padding:.15rem .55rem; }
-    footer { text-align:center; padding:2rem; font-weight:700; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>⚡ Urukais KLick — Automatización Web Anime-Futurista</title>
+<meta name="description" content="Herramientas de automatización para desarrollo web profesional: crear, auditar, optimizar, desplegar, vigilar e informar a clientes.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <header>
-    <h1 class="logo">URUKAIS KLICK</h1>
-    <p><span class="tagline">Automatiza tu desarrollo web como un héroe ⚡</span></p>
-  </header>
-  <main>
-    <h2>Los 8 módulos</h2>
-    <section class="grid">
-      <article class="card"><span class="num">1</span><h3>Generador de proyectos</h3><p>Crea la estructura de un sitio con linter, formateador y plantillas.</p><span class="tag">scripts/scaffold.js</span></article>
-      <article class="card"><span class="num">2</span><h3>Auditor de calidad</h3><p>Revisa accesibilidad, rendimiento y SEO básico, con informe.</p><span class="tag">scripts/audit.js</span></article>
-      <article class="card"><span class="num">3</span><h3>Optimizador de imágenes</h3><p>WebP y AVIF, tamaños responsivos y metadatos eliminados.</p><span class="tag">scripts/optimize-images.js</span></article>
-      <article class="card"><span class="num">4</span><h3>Pipeline de despliegue</h3><p>Pruebas en cada PR y publicación automática en main.</p><span class="tag">.github/workflows/</span></article>
-      <article class="card"><span class="num">5</span><h3>Generador de componentes</h3><p>HTML, estilos, script y pruebas a partir de una plantilla.</p><span class="tag">scripts/component.js</span></article>
-      <article class="card"><span class="num">6</span><h3>Gestor de contenido</h3><p>Convierte Markdown en páginas HTML, sin base de datos.</p><span class="tag">scripts/md-to-html.js</span></article>
-      <article class="card"><span class="num">7</span><h3>Monitor de sitios</h3><p>Disponibilidad, SSL y enlaces rotos, con alertas.</p><span class="tag">scripts/monitor.js</span></article>
-      <article class="card"><span class="num">8</span><h3>Informes para clientes</h3><p>Informes en HTML con gráficos y recomendaciones.</p><span class="tag">scripts/report.js</span></article>
-    </section>
-  </main>
-  <footer>Urukais KLick · Manuel Casimiro Carrasco</footer>
+<div class="stars" aria-hidden="true"></div><div class="grid-bg" aria-hidden="true"></div>
+
+<header class="topbar">
+  <a class="logo" href="#inicio"><span class="logo-bolt">⚡</span> URUKAIS <b>KLICK</b></a>
+  <nav class="tabs" id="tabs" aria-label="Módulos">
+    <button data-tab="inicio" class="active">🏠 Inicio</button>
+    <button data-tab="scaffold">1 · Proyectos</button>
+    <button data-tab="audit">2 · Auditor</button>
+    <button data-tab="images">3 · Imágenes</button>
+    <button data-tab="pipeline">4 · Despliegue</button>
+    <button data-tab="component">5 · Componentes</button>
+    <button data-tab="content">6 · Contenido</button>
+    <button data-tab="monitor">7 · Monitor</button>
+    <button data-tab="report">8 · Informes</button>
+  </nav>
+  <a class="btn small ghost" href="INSTRUCCIONES.md" target="_blank" rel="noopener">📖 Instrucciones</a>
+</header>
+
+<main>
+<!-- ============ INICIO ============ -->
+<section class="panel active" id="panel-inicio">
+  <div class="hero">
+    <div class="hero-text">
+      <p class="eyebrow">✦ AUTOMATIZACIÓN WEB · ANIME × FUTURO ✦</p>
+      <h1>Tu nave de<br><span class="grad">desarrollo web</span><br>a la velocidad de un KLick</h1>
+      <p class="lead">Desde crear un proyecto hasta revisarlo, optimizarlo, desplegarlo, vigilarlo e informar a clientes — con menos trabajo repetitivo y mucho más estilo.</p>
+      <div class="hero-btns">
+        <button class="btn primary" data-goto="scaffold">🚀 Crear mi primer proyecto</button>
+        <button class="btn ghost" data-goto="audit">🔍 Auditar una web</button>
+      </div>
+      <p class="credit">Proyecto creado por <b>Manuel Casimiro Carrasco</b> · <a href="https://github.com/urukaisk-maker" target="_blank" rel="noopener">@urukaisk-maker</a></p>
+      <div class="stats">
+        <div><b>8</b><span>módulos</span></div><div><b>100%</b><span>en tu navegador</span></div><div><b>0</b><span>registro necesario</span></div><div><b>24/7</b><span>monitorización</span></div>
+      </div>
+    </div>
+    <div class="hero-img">
+      <img src="assets/img/hero-anime-futuro.jpg" alt="Desarrolladora anime en un espacio de trabajo holográfico del futuro">
+      <div class="hud hud1">⚡ SCAFFOLD <span>LISTO</span></div>
+      <div class="hud hud2">📈 AUDIT <span>98/100</span></div>
+      <div class="hud hud3">🤖 BOT <span>ONLINE</span></div>
+    </div>
+  </div>
+
+  <h2 class="section-title">🛰️ Los 8 módulos de la nave</h2>
+  <div class="cards">
+    <button class="card" data-goto="scaffold"><span class="card-ico">🏗️</span><h3>1 · Generador de proyectos</h3><p>Crea landings, portafolios, tiendas y blogs listos para usar y descárgalos en .zip.</p><span class="tag ok">Probado</span></button>
+    <button class="card" data-goto="audit"><span class="card-ico">🔍</span><h3>2 · Auditor de calidad</h3><p>Revisa SEO, accesibilidad y buenas prácticas de cualquier HTML. Puntuación 0–100.</p><span class="tag ok">Probado</span></button>
+    <button class="card" data-goto="images"><span class="card-ico">🖼️</span><h3>3 · Optimizador de imágenes</h3><p>Comprime y redimensiona tus imágenes aquí mismo, sin subirlas a ningún servidor.</p><span class="tag ok">Probado</span></button>
+    <button class="card" data-goto="pipeline"><span class="card-ico">🚀</span><h3>4 · Pipeline de despliegue</h3><p>Genera tu GitHub Actions para publicar en GitHub Pages en cada push a main.</p><span class="tag warn">Validar en GitHub</span></button>
+    <button class="card" data-goto="component"><span class="card-ico">🧩</span><h3>5 · Generador de componentes</h3><p>Tarjetas, botones, héroes y formularios con HTML, CSS y JS listos para pegar.</p><span class="tag ok">Probado</span></button>
+    <button class="card" data-goto="content"><span class="card-ico">✍️</span><h3>6 · Gestor de contenido</h3><p>Escribe en Markdown y obtén HTML bonito al instante, con vista previa en vivo.</p><span class="tag warn">Nuevo</span></button>
+    <button class="card" data-goto="monitor"><span class="card-ico">📡</span><h3>7 · Monitor de sitios</h3><p>Vigila tus webs: estado, tiempo de respuesta e historial guardado en tu navegador.</p><span class="tag warn">Nuevo</span></button>
+    <button class="card" data-goto="report"><span class="card-ico">📊</span><h3>8 · Informes para clientes</h3><p>Convierte la auditoría en un informe profesional descargable para tu cliente.</p><span class="tag warn">Nuevo</span></button>
+  </div>
+
+  <div class="banner">
+    <img src="assets/img/ciudad-futura.jpg" alt="Ciudad futurista anime de noche con neones">
+    <div class="banner-text">
+      <h3>🌆 Bienvenido a Neo-Barcelona 2080</h3>
+      <p>Todo funciona <b>100% en tu navegador</b>: ningún archivo sale de tu ordenador. Tus datos del monitor se guardan solo en <code>localStorage</code>. ¿Prefieres terminal? En la carpeta <code>scripts/</code> tienes la versión Node.js de cada módulo.</p>
+      <div class="codebox"><code>node scripts/scaffold.js landing mi-proyecto</code><button class="btn small" data-copy="node scripts/scaffold.js landing mi-proyecto">Copiar</button></div>
+    </div>
+  </div>
+
+  <div class="mascot-row">
+    <img src="assets/img/robot-asistente.jpg" alt="Robot asistente anime">
+    <div>
+      <h3>🤖 KLICK-BOT dice:</h3>
+      <p id="bot-msg">«¡Hola, creador! Elige un módulo arriba y empecemos a construir el futuro. ⚡»</p>
+      <button class="btn ghost small" id="bot-btn">💬 Frase del bot</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 1 SCAFFOLD ============ -->
+<section class="panel" id="panel-scaffold">
+  <h2>🏗️ 1 · Generador de proyectos</h2>
+  <p class="sub">Elige tipo y nombre. Se genera la estructura completa de archivos, lista para descargar en ZIP.</p>
+  <div class="grid2">
+    <form id="scaffold-form" class="glass">
+      <label>Tipo de proyecto
+        <select id="sc-type"><option value="landing">Landing</option><option value="portafolio">Portafolio</option><option value="tienda">Tienda</option><option value="blog">Blog</option></select></label>
+      <label>Nombre del proyecto (carpeta)<input id="sc-name" value="mi-proyecto" required pattern="[a-zA-Z0-9-_ ]+"></label>
+      <label>Título visible<input id="sc-title" value="Mi proyecto del futuro"></label>
+      <label>Color neón principal<input type="color" id="sc-color" value="#22d3ee"></label>
+      <button class="btn primary" type="submit">⚡ Generar proyecto</button>
+      <button class="btn" type="button" id="sc-download" disabled>⬇️ Descargar .zip</button>
+      <p class="hint">Equivale a: <code id="sc-cmd">node scripts/scaffold.js landing mi-proyecto</code></p>
+    </form>
+    <div class="glass"><h3>📁 Archivos generados</h3><div id="sc-tree" class="tree">Todavía no has generado nada…</div>
+    <h3 style="margin-top:1rem">👀 Vista previa (index.html)</h3><pre id="sc-preview" class="code-view">—</pre></div>
+  </div>
+</section>
+
+<!-- ============ 2 AUDIT ============ -->
+<section class="panel" id="panel-audit">
+  <h2>🔍 2 · Auditor de calidad</h2>
+  <p class="sub">Pega el código HTML de una página (o sube un archivo .html) y obtén un diagnóstico heurístico instantáneo. No sustituye a Lighthouse.</p>
+  <div class="glass">
+    <div class="row">
+      <label class="file-btn">📂 Subir .html<input type="file" id="audit-file" accept=".html,.htm,text/html" hidden></label>
+      <button class="btn small" id="audit-demo" type="button">▶ Cargar ejemplo</button>
+      <button class="btn small ghost" id="audit-clear" type="button">Limpiar</button>
+    </div>
+    <textarea id="audit-input" rows="9" placeholder="Pega aquí el HTML completo de la página a auditar…"></textarea>
+    <button class="btn primary" id="audit-run">🚀 Ejecutar auditoría</button>
+    <button class="btn" id="audit-json" disabled>⬇️ Informe JSON</button>
+    <button class="btn" id="audit-html" disabled>⬇️ Informe HTML</button>
+  </div>
+  <div id="audit-result" class="glass hidden"></div>
+</section>
+
+<!-- ============ 3 IMAGES ============ -->
+<section class="panel" id="panel-images">
+  <h2>🖼️ 3 · Optimizador de imágenes</h2>
+  <p class="sub">Versión web del optimizador con <code>sharp</code>: redimensiona y comprime en tu navegador. Nada se sube a un servidor.</p>
+  <div class="glass">
+    <label class="file-btn big">📸 Elige imágenes (PNG, JPG, WebP…)<input type="file" id="img-input" accept="image/*" multiple hidden></label>
+    <div class="row sliders">
+      <label>Ancho máx. (px) <b id="img-w-val">1600</b><input type="range" id="img-width" min="320" max="3840" step="80" value="1600"></label>
+      <label>Calidad <b id="img-q-val">80%</b><input type="range" id="img-quality" min="30" max="100" value="80"></label>
+      <label>Formato<select id="img-format"><option value="image/webp">WebP</option><option value="image/jpeg">JPEG</option><option value="image/png">PNG</option></select></label>
+    </div>
+    <div id="img-list" class="img-list"><p class="hint">Sin imágenes todavía. 🖼️</p></div>
+  </div>
+</section>
+
+<!-- ============ 4 PIPELINE ============ -->
+<section class="panel" id="panel-pipeline">
+  <h2>🚀 4 · Pipeline de despliegue</h2>
+  <p class="sub">GitHub Actions en cada PR y push a <code>main</code>. Genera el <code>deploy.yml</code>, simúlalo y descárgalo.</p>
+  <div class="grid2">
+    <form id="pipe-form" class="glass">
+      <label>Nombre del repositorio<input id="pipe-repo" value="mi-web"></label>
+      <label>Rama de publicación<input id="pipe-branch" value="main"></label>
+      <label>Carpeta a publicar<input id="pipe-dir" value="."></label>
+      <button class="btn primary" type="submit">⚡ Generar pipeline</button>
+      <button class="btn" type="button" id="pipe-sim" disabled>▶ Simular despliegue</button>
+      <button class="btn" type="button" id="pipe-download" disabled>⬇️ Descargar deploy.yml</button>
+      <p class="hint">Después activa: <b>Settings → Pages → Source → GitHub Actions</b>.</p>
+    </form>
+    <div class="glass"><h3>🛰️ Secuencia de despliegue</h3><ol id="pipe-steps" class="pipe-steps"></ol>
+    <pre id="pipe-yaml" class="code-view">—</pre></div>
+  </div>
+</section>
+
+<!-- ============ 5 COMPONENT ============ -->
+<section class="panel" id="panel-component">
+  <h2>🧩 5 · Generador de componentes</h2>
+  <p class="sub">Crea componentes reutilizables en PascalCase con HTML, CSS y JS listos para pegar en cualquier proyecto.</p>
+  <div class="grid2">
+    <form id="comp-form" class="glass">
+      <label>Nombre (PascalCase)<input id="comp-name" value="TarjetaProducto" pattern="[A-Z][A-Za-z0-9]*" required></label>
+      <label>Tipo<select id="comp-type"><option value="tarjeta">Tarjeta</option><option value="boton">Botón</option><option value="hero">Hero</option><option value="formulario">Formulario</option><option value="navbar">Navbar</option></select></label>
+      <label>Título<input id="comp-title" value="Producto del futuro"></label>
+      <label>Texto<input id="comp-text" value="Un producto increíble, rápido y con mucho neón."></label>
+      <button class="btn primary" type="submit">⚡ Generar componente</button>
+      <button class="btn" type="button" id="comp-download" disabled>⬇️ Descargar archivos</button>
+    </form>
+    <div class="glass"><h3>👀 Vista previa en vivo</h3><div id="comp-preview" class="comp-preview">—</div>
+    <div class="code-tabs"><button data-ct="html" class="active">HTML</button><button data-ct="css">CSS</button><button data-ct="js">JS</button><button id="comp-copy" class="btn small ghost">📋 Copiar</button></div>
+    <pre id="comp-code" class="code-view"></pre></div>
+  </div>
+</section>
+
+<!-- ============ 6 CONTENT ============ -->
+<section class="panel" id="panel-content">
+  <h2>✍️ 6 · Gestor de contenido (Markdown → HTML)</h2>
+  <p class="sub">Escribe a la izquierda, ve el resultado a la derecha y descarga una página HTML completa con el estilo Urukais KLick.</p>
+  <div class="glass">
+    <div class="row wrap">
+      <button class="btn small ghost" data-md="# ">H1</button><button class="btn small ghost" data-md="## ">H2</button>
+      <button class="btn small ghost" data-md="**negrita**">Negrita</button><button class="btn small ghost" data-md="*cursiva*">Cursiva</button>
+      <button class="btn small ghost" data-md="- elemento">Lista</button><button class="btn small ghost" data-md="> cita">Cita</button>
+      <button class="btn small ghost" data-md="`codigo`">Código</button><button class="btn small ghost" data-md="[texto](https://)">Enlace</button>
+      <span class="hint" id="md-count">0 palabras</span>
+      <button class="btn small primary" id="md-download">⬇️ Descargar HTML</button>
+    </div>
+    <div class="grid2">
+      <textarea id="md-input" rows="18" spellcheck="false"></textarea>
+      <article id="md-preview" class="md-preview"></article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7 MONITOR ============ -->
+<section class="panel" id="panel-monitor">
+  <h2>📡 7 · Monitor de sitios</h2>
+  <p class="sub">Añade tus webs y comprueba si responden. El historial se guarda en tu navegador. Las alertas Slack usan tu webhook (solo se guarda en local).</p>
+  <div class="grid2">
+    <form id="mon-form" class="glass">
+      <h3>➕ Vigilar un sitio</h3>
+      <label>Nombre<input id="mon-name" placeholder="Mi landing" required></label>
+      <label>URL<input id="mon-url" type="url" placeholder="https://ejemplo.com" required></label>
+      <label>Webhook de Slack (opcional)<input id="mon-slack" type="url" placeholder="https://hooks.slack.com/…"></label>
+      <button class="btn primary" type="submit">📡 Añadir y comprobar</button>
+      <button class="btn" type="button" id="mon-checkall">🔄 Comprobar todos</button>
+      <button class="btn ghost" type="button" id="mon-export">⬇️ Exportar historial JSON</button>
+      <p class="hint">⚠️ Algunos sitios bloquean la comprobación desde el navegador (CORS). En ese caso verás «Sin acceso CORS»: usa la versión Node (<code>node scripts/monitor.js sites/sites.json</code>) para la vigilancia real 24/7.</p>
+    </form>
+    <div id="mon-list" class="mon-list"></div>
+  </div>
+</section>
+
+<!-- ============ 8 REPORT ============ -->
+<section class="panel" id="panel-report">
+  <h2>📊 8 · Informes para clientes</h2>
+  <p class="sub">Rellena los datos (puedes traer las notas de una auditoría) y genera un informe profesional imprimible/descargable.</p>
+  <div class="grid2">
+    <form id="rep-form" class="glass">
+      <label>Cliente<input id="rep-client" value="Cliente del futuro S.L." required></label>
+      <label>Proyecto<input id="rep-project" value="landing-corporativa" required></label>
+      <label>Fecha<input id="rep-date" type="date"></label>
+      <label>Rendimiento <b id="r1v">85</b><input type="range" id="rep-perf" min="0" max="100" value="85"></label>
+      <label>Accesibilidad <b id="r2v">90</b><input type="range" id="rep-a11y" min="0" max="100" value="90"></label>
+      <label>SEO <b id="r3v">78</b><input type="range" id="rep-seo" min="0" max="100" value="78"></label>
+      <label>Buenas prácticas <b id="r4v">92</b><input type="range" id="rep-bp" min="0" max="100" value="92"></label>
+      <label>Notas<textarea id="rep-notes" rows="4">La web carga rápido y es accesible. Mejora sugerida: añadir texto alternativo a 3 imágenes.</textarea></label>
+      <button class="btn primary" type="submit">⚡ Generar informe</button>
+      <button class="btn" type="button" id="rep-download" disabled>⬇️ Descargar HTML</button>
+      <button class="btn ghost" type="button" id="rep-print" disabled>🖨️ Imprimir / PDF</button>
+    </form>
+    <div id="rep-preview" class="report-preview">Rellena el formulario y pulsa «Generar informe». ✨</div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p>⚡ <b>Urukais KLick</b> · Creado por <b>Manuel Casimiro Carrasco</b> (<a href="https://github.com/urukaisk-maker" target="_blank" rel="noopener">@urukaisk-maker</a>)</p>
+  <p class="hint">Requisitos: Node.js 18+, npm, Git y opcionalmente GitHub CLI (<code>gh</code>). <a href="INSTRUCCIONES.md">Ver instrucciones completas →</a></p>
+</footer>
+<div id="toast" role="status"></div>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>

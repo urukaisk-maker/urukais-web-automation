@@ -1,17 +1,18 @@
 {
   "name": "urukais-klick",
-  "version": "0.1.0",
-  "description": "Automatizaciones para el desarrollo web profesional",
+  "version": "0.2.0",
+  "description": "⚡ Urukais KLick — Automatización web anime-futurista: crear, auditar, optimizar, desplegar, vigilar e informar a clientes",
   "private": true,
   "license": "UNLICENSED",
   "engines": { "node": ">=18" },
   "scripts": {
+    "start": "npx --yes serve . -l 3000",
     "scaffold": "node scripts/scaffold.js",
     "audit": "node scripts/audit.js",
     "optimize": "node scripts/optimize-images.js",
     "component": "node scripts/component.js",
     "content": "node scripts/md-to-html.js",
-    "monitor": "node scripts/monitor.js",
+    "monitor": "node scripts/monitor.js sites/sites.json",
     "report": "node scripts/report.js"
   },
   "dependencies": {

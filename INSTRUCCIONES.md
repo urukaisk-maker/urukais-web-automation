@@ -1,0 +1,189 @@
+# ⚡ Urukais KLick — Instrucciones completas (anime-futurista)
+
+> Herramientas de automatización para el desarrollo web profesional: desde crear un proyecto hasta revisarlo, optimizarlo, desplegarlo, vigilarlo e informar a clientes, con menos trabajo repetitivo.
+>
+> Proyecto creado por **Manuel Casimiro Carrasco** ([@urukaisk-maker](https://github.com/urukaisk-maker)).
+
+Este repositorio contiene **dos formas de usar las mismas 8 herramientas**:
+
+1. **🌐 Web** (`index.html`) — todo funciona en el navegador, sin instalar nada.
+2. **💻 Terminal** (`scripts/*.js`) — los scripts Node.js originales, para automatizar de verdad.
+
+---
+
+## 0. Requisitos
+
+- **Node.js 18 o superior** (`node -v` para comprobarlo)
+- **npm** (incluido con Node.js)
+- **Git** y, opcionalmente, **GitHub CLI** (`gh`)
+
+## 1. Instalación
+
+```bash
+git clone https://github.com/urukaisk-maker/urukais-web-automation.git
+cd urukais-web-automation
+npm install
+```
+
+> `npm install` es **obligatorio** para el optimizador de imágenes por terminal, que usa `sharp`. La versión web no lo necesita: comprime con Canvas en tu navegador.
+
+## 2. Uso rápido
+
+### 🌐 Modo web (recomendado para empezar)
+
+```bash
+npm start          # o sirve la carpeta como quieras: npx serve .
+```
+
+Abre `http://localhost:3000` y usa las 8 pestañas. Todo se genera/descarga en tu ordenador; nada sale de tu navegador.
+
+### 💻 Modo terminal
+
+```bash
+node scripts/scaffold.js landing mi-proyecto
+node scripts/audit.js mi-proyecto --out informe
+node scripts/optimize-images.js assets/img dist/img
+node scripts/component.js TarjetaProducto
+node scripts/md-to-html.js contenido dist
+node scripts/monitor.js sites/sites.json
+node scripts/report.js informe/informe.json informe-cliente.html
+```
+
+---
+
+## 3. Los 8 módulos, uno a uno
+
+### 1️⃣ Generador de proyectos — `scripts/scaffold.js`
+
+Crea la estructura completa de un proyecto nuevo.
+
+```bash
+node scripts/scaffold.js <landing|portafolio|tienda|blog> <nombre>
+node scripts/scaffold.js tienda mi-tienda-del-futuro
+```
+
+Genera `mi-tienda-del-futuro/` con `index.html`, `css/styles.css`, `js/app.js`, `README.md` y `.gitignore`. En la web además puedes elegir el **color neón** y **descargar todo en .zip**.
+
+### 2️⃣ Auditor de calidad — `scripts/audit.js`
+
+Revisión heurística de una carpeta de HTML: título, meta description, `lang`, viewport, imágenes con `alt`, un único `<h1>`, enlaces vacíos, estructura semántica, favicon… Puntuación y lista de mejoras.
+
+```bash
+node scripts/audit.js mi-proyecto --out informe
+# → informe/informe.json + informe/informe.html
+```
+
+En la web: pestaña **2 · Auditor** → pega HTML o sube un `.html` → *Ejecutar auditoría* → descarga el informe JSON/HTML.
+
+> ⚠️ Limitación conocida: son comprobaciones básicas. No sustituyen a Lighthouse ni a una auditoría completa de accesibilidad.
+
+### 3️⃣ Optimizador de imágenes — `scripts/optimize-images.js`
+
+Coloca las originales en `assets/img/` y ejecuta:
+
+```bash
+npm install   # instala sharp (solo la primera vez)
+node scripts/optimize-images.js assets/img dist/img
+```
+
+Redimensiona a máx. 1600 px y convierte a WebP (calidad 80), mostrando el ahorro en KB. La versión web permite elegir ancho, calidad y formato (WebP/JPEG/PNG) y descargar cada imagen.
+
+### 4️⃣ Pipeline de despliegue — `.github/workflows/deploy.yml`
+
+GitHub Actions en cada PR y push a `main`: instala Node, audita, optimiza imágenes y publica en **GitHub Pages**.
+
+1. El workflow ya está en `.github/workflows/deploy.yml` en la raíz de este repo; cópialo a cualquier otro proyecto que quieras desplegar.
+2. En GitHub: **Settings → Pages → Source → GitHub Actions**.
+3. Haz push a `main` y mira la pestaña **Actions** 🚀.
+
+En la web (pestaña **4**) puedes generar el YAML con tu repo/rama y **simular** el despliegue paso a paso.
+
+> ⏳ Estado: pendiente de validar en GitHub (requiere activar Pages como se indica arriba).
+
+### 5️⃣ Generador de componentes — `scripts/component.js`
+
+```bash
+node scripts/component.js TarjetaProducto
+# → components/TarjetaProducto/TarjetaProducto.html + tarjeta-producto.css + TarjetaProducto.js
+```
+
+El nombre debe ser **PascalCase** (sin espacios). En la web hay vista previa en vivo y 5 tipos: tarjeta, botón, hero, formulario y navbar.
+
+### 6️⃣ Gestor de contenido — `scripts/md-to-html.js`
+
+Escribe en Markdown (encabezados, **negrita**, *cursiva*, listas, citas, enlaces, código, imágenes) y obtén páginas HTML con el estilo Urukais KLick.
+
+```bash
+mkdir contenido   # pon tus .md dentro
+node scripts/md-to-html.js contenido dist
+```
+
+### 7️⃣ Monitor de sitios — `scripts/monitor.js`
+
+Vigila tus webs definidas en `sites/sites.json`:
+
+```bash
+SLACK_WEBHOOK_URL="https://hooks.slack.com/services/..." node scripts/monitor.js sites/sites.json
+```
+
+Comprueba estado HTTP y tiempo de respuesta, y avisa por Slack si algo cae.
+
+> ⚠️ Limitaciones: las alertas por correo están **pendientes**. La versión web puede chocar con CORS de algunos sitios (mostrará «Sin acceso CORS»); para vigilancia 24/7 usa la versión Node (p. ej. con un cron o GitHub Actions programado).
+
+### 8️⃣ Informes para clientes — `scripts/report.js`
+
+Convierte el JSON del auditor en un informe HTML profesional para el cliente:
+
+```bash
+node scripts/audit.js mi-proyecto --out informe
+node scripts/report.js informe/informe.json informe-cliente.html
+```
+
+En la web (pestaña **8**) rellenas cliente, proyecto y puntuaciones con deslizadores, y descargas/imprimes el informe.
+
+---
+
+## 4. 🎨 Diseño anime-futurista: cómo personalizarlo
+
+Todo el estilo vive en **`css/styles.css`** con variables CSS. Cambia estos valores y toda la web se transforma:
+
+```css
+:root{
+  --bg:#07051a;        /* fondo espacial */
+  --cyan:#22d3ee;      /* neón principal */
+  --pink:#f471b5;      /* neón secundario */
+  --violet:#a78bfa;    /* acentos */
+}
+```
+
+- **Fuentes:** Orbitron (títulos), Rajdhani (texto) y JetBrains Mono (código) vía Google Fonts en `index.html`.
+- **Imágenes del futuro:** están en `assets/img/` (`hero-anime-futuro.jpg`, `ciudad-futura.jpg`, `robot-asistente.jpg`). Sustitúyelas por las tuyas manteniendo el nombre, o cambia los `src` en `index.html`.
+- **Efectos:** fondo de estrellas + rejilla neón (`.stars`, `.grid-bg`), paneles de cristal (`.glass`), tarjetas con glow (`.card`) y HUDs flotantes sobre la imagen principal (`.hud`).
+
+## 5. Flujo completo recomendado (el «KLick» entero)
+
+```bash
+# 1. Crear
+node scripts/scaffold.js landing mi-proyecto
+# 2. Revisar
+node scripts/audit.js mi-proyecto --out informe
+# 3. Optimizar (con tus imágenes en assets/img/)
+node scripts/optimize-images.js assets/img dist/img
+# 4. Desplegar: push a main con el deploy.yml en .github/workflows/
+git add . && git commit -m "🚀 Mi web del futuro" && git push
+# 5. Vigilar
+node scripts/monitor.js sites/sites.json
+# 6. Informar al cliente
+node scripts/report.js informe/informe.json informe-cliente.html
+```
+
+## 6. Limitaciones conocidas
+
+- **Auditor:** heurísticas básicas; no sustituye a Lighthouse ni a una auditoría completa de accesibilidad.
+- **Optimizador (terminal):** requiere `npm install` antes de ejecutarse (paquete `sharp`).
+- **Monitor:** las alertas Slack requieren `SLACK_WEBHOOK_URL`; las de correo están pendientes.
+- **Pipeline:** GitHub Pages requiere activar *Settings → Pages → Source → GitHub Actions*.
+
+---
+
+⚡ **Urukais KLick** · Manuel Casimiro Carrasco · 2026

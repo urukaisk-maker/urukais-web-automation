@@ -29,9 +29,21 @@ npm install
 | 3 | Optimizador de imágenes | `node scripts/optimize-images.js <entrada> <salida>` | `scripts/optimize-images.js` | Probado |
 | 4 | Pipeline de despliegue | GitHub Actions en cada PR y push a `main` | `.github/workflows/deploy.yml` | Pendiente de validar en GitHub |
 | 5 | Generador de componentes | `node scripts/component.js <NombrePascal>` | `scripts/component.js` | Probado |
-| 6 | Gestor de contenido | `node scripts/md-to-html.js <carpeta-md> <salida>` | `scripts/md-to-html.js` | Pendiente |
-| 7 | Monitor de sitios | `node scripts/monitor.js sites/sites.json` | `scripts/monitor.js` | Pendiente |
-| 8 | Informes para clientes | `node scripts/report.js informe.json informe-cliente.html` | `scripts/report.js` | Pendiente |
+| 6 | Gestor de contenido | `node scripts/md-to-html.js <carpeta-md> <salida>` | `scripts/md-to-html.js` | Probado |
+| 7 | Monitor de sitios | `node scripts/monitor.js sites/sites.json` | `scripts/monitor.js` | Probado |
+| 8 | Informes para clientes | `node scripts/report.js informe.json informe-cliente.html` | `scripts/report.js` | Probado |
+
+## 🌐 Modo web (anime-futurista)
+
+La portada `index.html` es una app web con los 8 módulos funcionando en el navegador (sin subir datos a ningún servidor):
+
+```bash
+npm start          # http://localhost:3000
+# o, sin descargar nada:
+python3 -m http.server 3000 --bind 0.0.0.0
+```
+
+Guía completa paso a paso: [`INSTRUCCIONES.md`](INSTRUCCIONES.md) · 🐧 Garuda Linux: [`DESPLIEGUE-GARUDA.md`](DESPLIEGUE-GARUDA.md)
 
 ## Uso rápido
 
@@ -57,6 +69,13 @@ Crear un componente:
 
 ```bash
 node scripts/component.js TarjetaProducto
+```
+
+Convertir Markdown a HTML e informar a un cliente:
+
+```bash
+node scripts/md-to-html.js contenido dist
+node scripts/report.js informe.json informe-cliente.html
 ```
 
 ## Limitaciones conocidas
