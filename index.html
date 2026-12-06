@@ -6,6 +6,7 @@
 <title>⚡ Urukais KLick — Automatización Web Anime-Futurista</title>
 <meta name="description" content="Herramientas de automatización para desarrollo web profesional: crear, auditar, optimizar, desplegar, vigilar e informar a clientes.">
 <meta name="theme-color" content="#07051a">
+<link rel="canonical" href="https://urukaisk-maker.github.io/urukais-web-automation/">
 <meta property="og:title" content="Urukais KLick — Automatización web">
 <meta property="og:description" content="Crear, auditar, optimizar, desplegar, vigilar e informar a clientes. Todo en tu navegador.">
 <meta property="og:type" content="website">
@@ -17,6 +18,7 @@
 <body>
 <div class="stars" aria-hidden="true"></div><div class="grid-bg" aria-hidden="true"></div>
 
+<a href="#contenido" class="skip-link">Saltar al contenido</a>
 <header class="topbar">
   <a class="logo" href="#inicio"><span class="logo-bolt">⚡</span> URUKAIS <b>KLICK</b></a>
   <nav class="tabs" id="tabs" aria-label="Módulos">
@@ -33,7 +35,7 @@
   <a class="btn small ghost" href="INSTRUCCIONES.md" target="_blank" rel="noopener">📖 Instrucciones</a>
 </header>
 
-<main>
+<main id="contenido">
 <!-- ============ INICIO ============ -->
 <section class="panel active" id="panel-inicio">
   <div class="hero">
@@ -119,9 +121,9 @@
     <form id="scaffold-form" class="glass">
       <label>Tipo de proyecto
         <select id="sc-type"><option value="landing">Landing</option><option value="portafolio">Portafolio</option><option value="tienda">Tienda</option><option value="blog">Blog</option></select></label>
-      <label>Nombre del proyecto (carpeta)<input id="sc-name" value="mi-proyecto" required pattern="[a-zA-Z0-9-_ ]+"></label>
-      <label>Título visible<input id="sc-title" value="Mi proyecto del futuro"></label>
-      <label>Color neón principal<input type="color" id="sc-color" value="#22d3ee"></label>
+      <label>Nombre del proyecto (carpeta)<input id="sc-name" aria-label="Nombre del proyecto" value="mi-proyecto" required pattern="[a-zA-Z0-9-_ ]+"></label>
+      <label>Título visible<input id="sc-title" aria-label="Título visible del proyecto" value="Mi proyecto del futuro"></label>
+      <label>Color neón principal<input type="color" id="sc-color" aria-label="Color neón principal" value="#22d3ee"></label>
       <button class="btn primary" type="submit">⚡ Generar proyecto</button>
       <button class="btn" type="button" id="sc-download" disabled>⬇️ Descargar .zip</button>
       <p class="hint">Equivale a: <code id="sc-cmd">node scripts/scaffold.js landing mi-proyecto</code></p>
@@ -137,11 +139,11 @@
   <p class="sub">Pega el código HTML de una página (o sube un archivo .html) y obtén un diagnóstico heurístico instantáneo. No sustituye a Lighthouse.</p>
   <div class="glass">
     <div class="row">
-      <label class="file-btn">📂 Subir .html<input type="file" id="audit-file" accept=".html,.htm,text/html" hidden></label>
+      <label class="file-btn">📂 Subir .html<input type="file" id="audit-file" aria-label="Subir archivo HTML para auditar" accept=".html,.htm,text/html" hidden></label>
       <button class="btn small" id="audit-demo" type="button">▶ Cargar ejemplo</button>
       <button class="btn small ghost" id="audit-clear" type="button">Limpiar</button>
     </div>
-    <textarea id="audit-input" rows="9" placeholder="Pega aquí el HTML completo de la página a auditar…"></textarea>
+    <textarea id="audit-input" aria-label="Código HTML a auditar" rows="9" placeholder="Pega aquí el HTML completo de la página a auditar…"></textarea>
     <button class="btn primary" id="audit-run">🚀 Ejecutar auditoría</button>
     <button class="btn" id="audit-json" disabled>⬇️ Informe JSON</button>
     <button class="btn" id="audit-html" disabled>⬇️ Informe HTML</button>
@@ -149,7 +151,7 @@
   <div class="glass deep-box">
     <h3>🔦 Auditoría profunda (externa, opcional)</h3>
     <p class="hint">Las comprobaciones de arriba son rápidas y locales. Para datos reales de usuarios (CrUX) y Lighthouse completo, abre tu URL pública en PageSpeed Insights:</p>
-    <div class="row"><input id="audit-url" type="url" placeholder="https://tu-web.com" style="flex:1"><button class="btn small" id="audit-deep" type="button">🔦 Abrir PageSpeed Insights</button></div>
+    <div class="row"><input id="audit-url" aria-label="URL pública para auditoría externa" type="url" placeholder="https://tu-web.com" style="flex:1"><button class="btn small" id="audit-deep" type="button">🔦 Abrir PageSpeed Insights</button></div>
   </div>
   <div id="audit-result" class="glass hidden"></div>
 </section>
@@ -159,10 +161,10 @@
   <h2>🖼️ 3 · Optimizador de imágenes</h2>
   <p class="sub">Versión web del optimizador con <code>sharp</code>: redimensiona y comprime en tu navegador. Nada se sube a un servidor.</p>
   <div class="glass">
-    <label class="file-btn big">📸 Elige imágenes (PNG, JPG, WebP…)<input type="file" id="img-input" accept="image/*" multiple hidden></label>
+    <label class="file-btn big">📸 Elige imágenes (PNG, JPG, WebP…)<input type="file" id="img-input" aria-label="Imágenes a optimizar" accept="image/*" multiple hidden></label>
     <div class="row sliders">
-      <label>Ancho máx. (px) <b id="img-w-val">1600</b><input type="range" id="img-width" min="320" max="3840" step="80" value="1600"></label>
-      <label>Calidad <b id="img-q-val">80%</b><input type="range" id="img-quality" min="30" max="100" value="80"></label>
+      <label>Ancho máx. (px) <b id="img-w-val">1600</b><input type="range" id="img-width" aria-label="Ancho máximo en píxeles" min="320" max="3840" step="80" value="1600"></label>
+      <label>Calidad <b id="img-q-val">80%</b><input type="range" id="img-quality" aria-label="Calidad de compresión" min="30" max="100" value="80"></label>
       <label>Formato<select id="img-format"><option value="image/webp">WebP</option><option value="image/jpeg">JPEG</option><option value="image/png">PNG</option></select></label>
     </div>
     <div id="img-list" class="img-list"><p class="hint">Sin imágenes todavía. 🖼️</p></div>
@@ -227,7 +229,7 @@
       <button class="btn small primary" id="md-download">⬇️ Descargar HTML</button>
     </div>
     <div class="grid2">
-      <textarea id="md-input" rows="18" spellcheck="false"></textarea>
+      <textarea id="md-input" aria-label="Texto Markdown" rows="18" spellcheck="false"></textarea>
       <article id="md-preview" class="md-preview"></article>
     </div>
   </div>
@@ -242,7 +244,7 @@
       <h3>➕ Vigilar un sitio</h3>
       <label>Nombre<input id="mon-name" placeholder="Mi landing" required></label>
       <label>URL<input id="mon-url" type="url" placeholder="https://ejemplo.com" required></label>
-      <label>Webhook de Slack (opcional)<input id="mon-slack" type="url" placeholder="https://hooks.slack.com/…"></label>
+      <label>Webhook de Slack (opcional)<input id="mon-slack" aria-label="Webhook de Slack (opcional)" type="url" placeholder="https://hooks.slack.com/…"></label>
       <button class="btn primary" type="submit">📡 Añadir y comprobar</button>
       <button class="btn" type="button" id="mon-checkall">🔄 Comprobar todos</button>
       <label class="checkline"><input type="checkbox" id="mon-auto"> ⏱️ Auto-comprobar cada 30s (uptime + gráfica)</label>

@@ -124,10 +124,13 @@ function checkPage(html) {
     if (alt !== undefined && /^(image|imagen|foto|picture|img)\b/i.test(alt.trim())) add('accesibilidad', `Texto alternativo redundante ("${alt}"): descríbelo o usa alt="" si es decorativo.`);
   });
   const labelFors = new Set([...html.matchAll(/<label[^>]*\bfor=["']([^"']+)["']/gi)].map((m) => m[1]));
-  (html.match(/<(input|select|textarea)\b[^>]*>/gi) || []).forEach((field) => {
+  const labelSpans = [...html.matchAll(/<label\b[^>]*>[\s\S]*?<\/label>/gi)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
+  [...html.matchAll(/<(input|select|textarea)\b[^>]*>/gi)].forEach((m) => {
+    const field = m[0];
     if (/type=["']hidden["']/i.test(field)) return;
     const id = (field.match(/\bid=["']([^"']+)["']/i) || [])[1];
-    const ok = /aria-label(ledby)?=/i.test(field) || (id && labelFors.has(id)) || /<label[^>]*>\s*<(input|select|textarea)/i.test(html.split(field)[0].slice(-80));
+    const wrapped = labelSpans.some((s) => m.index >= s.start && m.index < s.end);
+    const ok = /aria-label(ledby)?=/i.test(field) || (id && labelFors.has(id)) || wrapped;
     if (!ok) add('accesibilidad', `Campo de formulario sin etiqueta asociada: ${field.slice(0, 60)}`);
   });
   const ARIA_OK = new Set(['aria-label','aria-labelledby','aria-describedby','aria-hidden','aria-expanded','aria-controls','aria-current','aria-live','aria-pressed','aria-checked','aria-disabled','aria-required','aria-invalid','aria-haspopup','aria-modal','aria-valuenow','aria-valuemin','aria-valuemax','aria-selected','aria-orientation','aria-activedescendant','aria-owns','aria-flowto','aria-grabbed','aria-dropeffect','aria-relevant','aria-busy','aria-atomic','aria-roledescription','aria-details']);
