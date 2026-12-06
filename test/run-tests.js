@@ -1,0 +1,264 @@
+// 🧪 Urukais KLick — batería de pruebas (sin dependencias extra, solo Node + sharp)
+// Uso: npm install && npm test
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const http = require('http');
+const { spawnSync, execFile } = require('child_process');
+const { promisify } = require('util');
+const execFileAsync = promisify(execFile);
+
+const ROOT = path.join(__dirname, '..');
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'urukais-tests-'));
+let passed = 0;
+let failed = 0;
+const failures = [];
+
+function ok(cond, name) {
+  if (cond) { passed++; console.log(`  ✔ ${name}`); }
+  else { failed++; failures.push(name); console.log(`  ✘ ${name}`); }
+}
+function section(title) { console.log(`\n${title}`); }
+function run(args, opts = {}) {
+  const r = spawnSync(process.execPath, args, { cwd: opts.cwd || ROOT, encoding: 'utf8', env: { ...process.env, ...(opts.env || {}) } });
+  return { status: r.status, out: (r.stdout || '') + (r.stderr || '') };
+}
+async function runAsync(args, opts = {}) {
+  try {
+    const { stdout, stderr } = await execFileAsync(process.execPath, args, { cwd: opts.cwd || ROOT, env: { ...process.env, ...(opts.env || {}) } });
+    return { status: 0, out: stdout + stderr };
+  } catch (e) {
+    return { status: e.code ?? 1, out: (e.stdout || '') + (e.stderr || '') + (e.message || '') };
+  }
+}
+const exists = (p) => fs.existsSync(p);
+const read = (p) => fs.readFileSync(p, 'utf8');
+
+async function main() {
+  console.log(`🧪 Urukais KLick — pruebas en ${TMP}\n`);
+
+  // ---------- 1. Scaffold ----------
+  section('🏗️ 1 · Generador de proyectos');
+  for (const type of ['landing', 'portafolio', 'tienda', 'blog']) {
+    const dir = path.join(TMP, `proj-${type}`);
+    const r = run([path.join(ROOT, 'scripts/scaffold.js'), type, dir]);
+    ok(r.status === 0, `scaffold ${type} sin errores`);
+    ok(exists(path.join(dir, '404.html')), `${type}: 404.html`);
+    ok(exists(path.join(dir, 'manifest.webmanifest')), `${type}: manifest.webmanifest`);
+    ok(exists(path.join(dir, '.github/workflows/deploy.yml')), `${type}: workflow de despliegue`);
+    ok(read(path.join(dir, 'README.md')).includes('Core Web Vitals'), `${type}: README con checklist CWV`);
+  }
+  const dryDir = path.join(TMP, 'proj-dry');
+  const dry = run([path.join(ROOT, 'scripts/scaffold.js'), 'landing', dryDir, '--dry-run']);
+  ok(dry.status === 0 && !exists(dryDir), '--dry-run no crea nada en disco');
+  const dockerDir = path.join(TMP, 'proj-docker');
+  run([path.join(ROOT, 'scripts/scaffold.js'), 'landing', dockerDir, '--docker', '--git']);
+  ok(exists(path.join(dockerDir, 'Dockerfile')) && exists(path.join(dockerDir, 'nginx.conf')), '--docker genera Dockerfile + nginx.conf');
+  ok(exists(path.join(dockerDir, '.git')), '--git inicializa el repositorio');
+
+  // ---------- 2. Componentes ----------
+  section('🧩 2 · Generador de componentes');
+  run([path.join(ROOT, 'scripts/component.js'), 'TarjetaProducto']);
+  ok(exists(path.join(ROOT, 'components/TarjetaProducto/TarjetaProducto.html')), 'TarjetaProducto.html creado');
+  ok(exists(path.join(ROOT, 'components/TarjetaProducto/tarjeta-producto.css')), 'tarjeta-producto.css creado');
+  const collision = run([path.join(ROOT, 'scripts/component.js'), 'TarjetaProducto']);
+  ok(collision.status !== 0, 'colisión de nombre detectada (exit != 0)');
+  const modalDry = run([path.join(ROOT, 'scripts/component.js'), 'MiModal', 'modal', '--dry-run']);
+  ok(modalDry.status === 0 && !exists(path.join(ROOT, 'components/MiModal')), 'MiModal modal --dry-run no escribe');
+  run([path.join(ROOT, 'scripts/component.js'), 'MiModal', 'modal']);
+  ok(read(path.join(ROOT, 'components/MiModal/MiModal.html')).includes('role="dialog"'), 'MiModal es un modal accesible');
+  fs.rmSync(path.join(ROOT, 'components/TarjetaProducto'), { recursive: true, force: true });
+  fs.rmSync(path.join(ROOT, 'components/MiModal'), { recursive: true, force: true });
+
+  // ---------- 3. Auditor ----------
+  section('🔍 3 · Auditor de calidad');
+  const badDir = path.join(TMP, 'site-bad'); fs.mkdirSync(badDir, { recursive: true });
+  fs.writeFileSync(path.join(badDir, 'index.html'), `<!doctype html><html><head><title>X</title>
+<script src="app.js"></script>
+<style>body{outline:none}</style></head>
+<body><header><h1 style="opacity:0">Hero oculto</h1></header>
+<img src="hero.jpg" loading="lazy" fetchpriority="low">
+<img src="foto.png">
+<div id="dup"></div><span id="dup"></span>
+<button onclick="while(true){}">Pesado</button>
+<input type="text">
+</body></html>`);
+  let r = run([path.join(ROOT, 'scripts/audit.js'), badDir, '--out', path.join(TMP, 'inf-bad')]);
+  ok(r.status === 0, 'auditoría de muestra mala termina bien');
+  const bad = JSON.parse(read(path.join(TMP, 'inf-bad.json')));
+  const msgs = bad.results.flatMap((x) => x.issues.map((i) => i.message)).join('\n');
+  ok(/hero.*lazy|principal.*lazy/i.test(msgs), 'detecta hero con lazy');
+  ok(/width\/height/.test(msgs), 'detecta imágenes sin dimensiones');
+  ok(/bloqueante/.test(msgs), 'detecta script bloqueante en head');
+  ok(/duplicados/.test(msgs), 'detecta IDs duplicados');
+  ok(/canonical/.test(msgs) && /Open Graph/.test(msgs), 'detecta falta de canonical/OG');
+  ok(/opacity:0/.test(msgs), 'detecta elemento principal oculto (LCP)');
+  ok(/manejador|bucle/.test(msgs), 'detecta manejador pesado (INP)');
+  ok(bad.score < 100, `puntuación coherente <100 (es ${bad.score})`);
+  ok(exists(path.join(TMP, 'inf-bad.html')), 'genera informe HTML legible');
+
+  const cwvDir = path.join(TMP, 'site-cwv'); fs.mkdirSync(cwvDir, { recursive: true });
+  fs.writeFileSync(path.join(cwvDir, 'index.html'), `<!doctype html><html lang="es"><head><title>Web CWV mala</title>
+<link href="https://fonts.googleapis.com/css2?family=X" rel="stylesheet">
+<style>@font-face{font-family:X;src:url(x.woff2)} body{outline:none}</style></head>
+<body><div class="cookie-banner" style="position:fixed;top:0">Aviso</div>
+<main><h1>Principal</h1><h3>Salto</h3>
+<video src="v.mp4"></video><iframe src="https://example.com"></iframe>
+<div onclick="go()">Clic</div><span tabindex="3">Tab</span>
+<img src="imagen.jpg" alt="imagen principal">
+<input id="huerfano" type="text"><p aria-foo="x" style="color:#ffffff">Claro</p>
+</main></body></html>`);
+  run([path.join(ROOT, 'scripts/audit.js'), cwvDir, '--out', path.join(TMP, 'inf-cwv')]);
+  const cwv = JSON.parse(read(path.join(TMP, 'inf-cwv.json')));
+  const cmsgs = cwv.results.flatMap((x) => x.issues.map((i) => i.message)).join('\n');
+  ok(/preconnect/.test(cmsgs), 'CWV: fuentes sin preconnect');
+  ok(/font-display/.test(cmsgs), 'CWV: @font-face sin font-display');
+  ok(/sin width\/height/.test(cmsgs), 'CWV: vídeo/iframe sin dimensiones');
+  ok(/banner|aviso|dinámico/.test(cmsgs), 'CWV: banner superior dinámico (CLS)');
+  ok(/encabezados/.test(cmsgs), 'A11y: salto de encabezados h1→h3');
+  ok(/clicable no accesible/.test(cmsgs), 'A11y: div clicable sin teclado');
+  ok(/tabindex positivo/.test(cmsgs), 'A11y: tabindex positivo');
+  ok(/sin etiqueta asociada/.test(cmsgs), 'A11y: campo huérfano (id sin label)');
+  ok(/ARIA no válido/.test(cmsgs), 'A11y: atributo ARIA inválido');
+  ok(/bajo contraste/.test(cmsgs), 'A11y: posible bajo contraste');
+  ok(/focus|outline/.test(cmsgs), 'A11y: outline:none sin foco visible');
+
+  const cleanDir = path.join(TMP, 'site-clean'); fs.mkdirSync(cleanDir, { recursive: true });
+  fs.writeFileSync(path.join(cleanDir, 'index.html'), `<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Web limpia de referencia</title>
+<meta name="description" content="Página de referencia bien construida para comprobar que el auditor no da falsos positivos.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="https://example.com/">
+<meta property="og:title" content="Web limpia">
+<meta name="theme-color" content="#07051a">
+<link rel="icon" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=X" rel="stylesheet">
+<style>@font-face{font-family:X;src:url(x.woff2);font-display:swap} :focus-visible{outline:2px solid #22d3ee}</style>
+<script src="app.js" defer></script></head>
+<body><a href="#main" class="skip">Saltar al contenido</a>
+<header><nav><a href="/">Inicio</a></nav></header>
+<main id="main"><h1>Titular principal</h1>
+<img src="hero.webp" width="1200" height="800" fetchpriority="high" alt="Equipo trabajando en el futuro">
+<h2>Sección</h2>
+<img src="foto.webp" width="800" height="600" loading="lazy" alt="Detalle del proyecto">
+<img src="deco.svg" width="100" height="100" alt="">
+<video width="640" height="360" src="v.mp4"></video>
+<form><label for="n">Nombre</label><input id="n" type="text"><button type="submit">Enviar</button></form>
+</main><footer>Fin</footer></body></html>`);
+  run([path.join(ROOT, 'scripts/audit.js'), cleanDir, '--out', path.join(TMP, 'inf-clean')]);
+  const clean = JSON.parse(read(path.join(TMP, 'inf-clean.json')));
+  ok(clean.score >= 90, `página limpia ≥90 (es ${clean.score})`);
+  ok(clean.results[0].issues.length === 0, `sin falsos positivos (issues: ${clean.results[0].issues.map((i) => i.message).join(' | ') || 'ninguno'})`);
+
+  const under100 = run([path.join(ROOT, 'scripts/audit.js'), badDir, '--out', path.join(TMP, 'inf-u1'), '--fail-under=100']);
+  const under0 = run([path.join(ROOT, 'scripts/audit.js'), badDir, '--out', path.join(TMP, 'inf-u2'), '--fail-under=0']);
+  ok(under100.status !== 0, '--fail-under=100 bloquea (exit != 0)');
+  ok(under0.status === 0, '--fail-under=0 permite (exit 0)');
+  const lh = run([path.join(ROOT, 'scripts/audit.js'), cleanDir, '--out', path.join(TMP, 'inf-lh'), '--lighthouse']);
+  ok(/Lighthouse/.test(lh.out), '--lighthouse informa (disponible o cómo instalarlo)');
+
+  // ---------- 4. Optimizador ----------
+  section('🖼️ 4 · Optimizador de imágenes');
+  let sharp;
+  try { sharp = require('sharp'); } catch { sharp = null; }
+  if (!sharp) {
+    ok(false, 'sharp instalado (ejecuta: npm install)');
+  } else {
+    const imgIn = path.join(TMP, 'img-in'); fs.mkdirSync(imgIn, { recursive: true });
+    await sharp({ create: { width: 1200, height: 800, channels: 3, background: { r: 120, g: 80, b: 200 }, noise: { type: 'gaussian', mean: 128, sigma: 40 } } }).png().toFile(path.join(imgIn, 'grande.png'));
+    await sharp({ create: { width: 400, height: 300, channels: 3, background: { r: 40, g: 180, b: 220 } } }).jpeg().toFile(path.join(imgIn, 'pequena.jpg'));
+    const opt = run([path.join(ROOT, 'scripts/optimize-images.js'), imgIn, path.join(TMP, 'img-out'), '--widths=480,800,1200', '--formats=avif,webp']);
+    ok(opt.status === 0, 'optimizador sin errores');
+    ok(exists(path.join(TMP, 'img-out/optimization-report.json')), 'crea optimization-report.json');
+    ok(exists(path.join(TMP, 'img-out/grande-1200.avif')) && exists(path.join(TMP, 'img-out/grande-480.webp')), 'variantes AVIF/WebP 480–1200');
+    const rep = JSON.parse(read(path.join(TMP, 'img-out/optimization-report.json')));
+    ok(rep.length >= 12 && rep.every((x) => x.bytes > 0), `reporte con ${rep.length} variantes y pesos > 0`);
+    run([path.join(ROOT, 'scripts/optimize-images.js'), imgIn, path.join(TMP, 'img-q30'), '--quality=30', '--formats=webp', '--widths=800']);
+    run([path.join(ROOT, 'scripts/optimize-images.js'), imgIn, path.join(TMP, 'img-q95'), '--quality=95', '--formats=webp', '--widths=800']);
+    const q30 = fs.statSync(path.join(TMP, 'img-q30/grande-800.webp')).size;
+    const q95 = fs.statSync(path.join(TMP, 'img-q95/grande-800.webp')).size;
+    ok(q30 < q95, `--quality cambia el peso (30=${q30}B < 95=${q95}B)`);
+  }
+
+  // ---------- 5. Gestor de contenido ----------
+  section('✍️ 5 · Gestor de contenido');
+  const mdIn = path.join(TMP, 'md-in'); fs.mkdirSync(mdIn, { recursive: true });
+  fs.writeFileSync(path.join(mdIn, 'post.md'), `---\ntitle: Post del futuro\ndate: 2026-12-06\nsummary: Resumen del post\ntags: web, futuro\n---\n\n# Post del futuro\n\nHola **mundo** con [enlace](https://example.com).\n\n| Métrica | Objetivo |\n|---|---|\n| LCP | ≤2,5s |\n\n- [x] Hecho\n- [ ] Pendiente\n`);
+  fs.writeFileSync(path.join(mdIn, 'segundo.md'), '# Segundo\n\nTexto.\n');
+  run([path.join(ROOT, 'scripts/md-to-html.js'), mdIn, path.join(TMP, 'md-out')]);
+  const postHtml = read(path.join(TMP, 'md-out/post.html'));
+  ok(postHtml.includes('Resumen del post') && postHtml.includes('2026-12-06'), 'metadatos (resumen/fecha) en el HTML');
+  ok(postHtml.includes('<table>') && postHtml.includes('</table>'), 'tabla convertida sin etiquetas rotas');
+  ok(postHtml.includes('checked'), 'lista de tareas convertida');
+  ok(exists(path.join(TMP, 'md-out/index.html')) && read(path.join(TMP, 'md-out/index.html')).includes('Post del futuro'), 'índice generado con enlace al post');
+
+  // ---------- 6. Monitor ----------
+  section('📡 6 · Monitor de sitios');
+  const siteServer = http.createServer((req, res) => {
+    if (req.url === '/ok') { res.writeHead(200); res.end('ok'); }
+    else if (req.url === '/error') { res.writeHead(500); res.end('boom'); }
+    else { res.writeHead(404); res.end(); }
+  });
+  const hookHits = [];
+  const hookServer = http.createServer((req, res) => {
+    let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => { hookHits.push(b); res.writeHead(200); res.end('ok'); });
+  });
+  await new Promise((r) => siteServer.listen(0, '127.0.0.1', r));
+  await new Promise((r) => hookServer.listen(0, '127.0.0.1', r));
+  const sitePort = siteServer.address().port;
+  const hookPort = hookServer.address().port;
+  const monDir = path.join(TMP, 'mon-out'); fs.mkdirSync(monDir, { recursive: true });
+  const sitesFile = path.join(monDir, 'sites.json');
+  fs.writeFileSync(sitesFile, JSON.stringify([
+    { name: 'Local OK', url: `http://127.0.0.1:${sitePort}/ok` },
+    { name: 'Local Error', url: `http://127.0.0.1:${sitePort}/error` },
+    { name: 'Caído', url: 'http://127.0.0.1:1/' },
+  ]));
+  const mon = await runAsync([path.join(ROOT, 'scripts/monitor.js'), sitesFile], {
+    cwd: monDir,
+    env: { WEBHOOK_URL: `http://127.0.0.1:${hookPort}/hook`, MONITOR_EMAIL: 'test@example.com' },
+  });
+  ok(mon.status === 0, 'monitor termina sin crashear');
+  ok(exists(path.join(monDir, 'monitor-history.json')), 'crea monitor-history.json');
+  const hist = JSON.parse(read(path.join(monDir, 'monitor-history.json')));
+  ok(hist.length === 3 && hist[0].status === 200 && hist[1].status === 500, 'registra códigos HTTP 200/500');
+  const mlog = JSON.parse(read(path.join(monDir, 'monitor-log.json')));
+  ok(mlog.uptime[`http://127.0.0.1:${sitePort}/ok`] === 100, 'uptime 100% en sitio OK');
+  ok(hookHits.length >= 2, `webhook genérico recibió ${hookHits.length} avisos`);
+  ok(exists(path.join(monDir, 'alertas-email.log')) && read(path.join(monDir, 'alertas-email.log')).includes('test@example.com'), 'correo simulado queda en alertas-email.log');
+  siteServer.close(); hookServer.close();
+
+  // ---------- 7. Informes ----------
+  section('📊 7 · Informes para clientes');
+  const rep2 = run([path.join(ROOT, 'scripts/report.js'), path.join(TMP, 'inf-bad.json'), path.join(TMP, 'informe-cliente.html'), path.join(monDir, 'monitor-history.json')]);
+  ok(rep2.status === 0, 'informe cruzado generado');
+  const repHtml = read(path.join(TMP, 'informe-cliente.html'));
+  ok(repHtml.includes('Estado según el monitor'), 'incluye sección del monitor');
+  ok(repHtml.includes('Recomendaciones automáticas'), 'incluye recomendaciones automáticas');
+  ok(/Uptime|%/.test(repHtml), 'muestra uptime/incidencias');
+
+  // ---------- 8. Pipeline (estático; la validación real es la PR en GitHub) ----------
+  section('🚀 8 · Pipeline de despliegue');
+  const yml = read(path.join(ROOT, '.github/workflows/deploy.yml'));
+  ok(yml.includes('--fail-under=50'), 'bloquea el despliegue si la auditoría < 50');
+  ok(yml.includes('cancel-in-progress: false'), 'concurrencia sin cancelar despliegues');
+  ok(yml.includes('pages: write') && yml.includes('id-token: write'), 'permisos Pages correctos');
+  ok(yml.includes('jobs:') && yml.includes('calidad:') && yml.includes('publicar:'), 'jobs calidad/publicar definidos');
+  console.log('  ℹ️  Validación real: PR en GitHub (verificar en la pestaña Actions).');
+
+  // ---------- Coherencia web ↔ CLI ----------
+  section('🌐 Coherencia web ↔ CLI');
+  const index = read(path.join(ROOT, 'index.html'));
+  const readme = read(path.join(ROOT, 'README.md'));
+  ok(index.includes('Listo para configurar') && readme.includes('Listo para configurar'), 'módulo 4: mismo estado en web y README');
+  ok(!index.includes('>Nuevo<') && !index.includes('Validar en GitHub'), 'sin etiquetas “Nuevo/Validar” en la portada');
+
+  console.log(`\n${'═'.repeat(52)}`);
+  console.log(`Resultado: ${passed} ✔ · ${failed} ✘`);
+  if (failures.length) { console.log('Fallos:\n' + failures.map((f) => ` - ${f}`).join('\n')); }
+  console.log(`Artefactos de prueba en: ${TMP}`);
+  process.exit(failed ? 1 : 0);
+}
+
+main().catch((e) => { console.error('Error fatal en las pruebas:', e); process.exit(1); });

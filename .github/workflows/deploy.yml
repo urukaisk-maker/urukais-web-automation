@@ -6,6 +6,10 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
@@ -17,13 +21,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Auditoría de calidad
-        run: node scripts/audit.js . --out informe
+      - name: Instalar dependencias (sharp)
+        run: npm install
+      - name: Auditoría de calidad (bloquea si < 50)
+        run: node scripts/audit.js . --out informe --fail-under=50
+      - name: Optimizar imágenes (validación)
+        run: |
+          if [ -d assets/img ]; then node scripts/optimize-images.js assets/img dist/img; fi
       - name: Subir informe
         uses: actions/upload-artifact@v4
         with:
           name: informe-${{ github.sha }}
           path: informe.*
+          if-no-files-found: ignore
 
   vista-previa:
     if: github.event_name == 'pull_request'
@@ -35,6 +45,8 @@ jobs:
         run: |
           mkdir -p site
           cp index.html site/ 2>/dev/null || true
+          cp -r css js assets site/ 2>/dev/null || true
+          cp 404.html site/ 2>/dev/null || true
           cp -r docs site/ 2>/dev/null || true
       - name: Subir vista previa
         uses: actions/upload-artifact@v4
@@ -60,6 +72,8 @@ jobs:
         run: |
           mkdir -p site
           cp index.html site/ 2>/dev/null || true
+          cp -r css js assets site/ 2>/dev/null || true
+          cp 404.html site/ 2>/dev/null || true
           cp -r docs site/ 2>/dev/null || true
       - uses: actions/upload-pages-artifact@v3
         with:

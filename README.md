@@ -1,8 +1,27 @@
 # ⚡ Urukais KLick
 
+![Urukais KLick — desarrolladora anime en un espacio de trabajo holográfico del futuro](assets/img/hero-anime-futuro.jpg)
+
+> **Tu nave de desarrollo web a la velocidad de un KLick** 🚀
+
 Herramientas de automatización para el desarrollo web profesional: desde crear un proyecto hasta revisarlo, optimizarlo, desplegarlo, vigilarlo e informar a clientes, con menos trabajo repetitivo.
 
 > Proyecto creado por **Manuel Casimiro Carrasco** ([@urukaisk-maker](https://github.com/urukaisk-maker)).
+
+## 📸 Galería
+
+| | |
+|---|---|
+| ![Ciudad futurista anime de noche con neones](assets/img/ciudad-futura.jpg) | ![Panel holográfico de métricas Core Web Vitals](assets/img/panel-cwv.jpg) |
+| *Neo-Barcelona 2080: bienvenido a la nave* | *Panel de control CWV 2026: LCP · INP · CLS* |
+
+![Robot asistente KLICK-BOT con paneles holográficos](assets/img/robot-asistente.jpg)
+
+*KLICK-BOT, el asistente de la nave: te sugiere el siguiente paso en cada módulo.*
+
+![Cohete anime despegando desde una plataforma holográfica con paneles en verde](assets/img/despliegue-cohete.jpg)
+
+*Despliegue real: auditoría en verde → push a `main` → GitHub Pages.*
 
 ## Requisitos
 
@@ -27,11 +46,40 @@ npm install
 | 1 | Generador de proyectos | `node scripts/scaffold.js <landing\|portafolio\|tienda\|blog> <nombre>` | `scripts/scaffold.js` | Probado |
 | 2 | Auditor de calidad | `node scripts/audit.js <carpeta> --out informe` | `scripts/audit.js` | Probado |
 | 3 | Optimizador de imágenes | `node scripts/optimize-images.js <entrada> <salida>` | `scripts/optimize-images.js` | Probado |
-| 4 | Pipeline de despliegue | GitHub Actions en cada PR y push a `main` | `.github/workflows/deploy.yml` | Pendiente de validar en GitHub |
+| 4 | Pipeline de despliegue | GitHub Actions en cada PR y push a `main` | `.github/workflows/deploy.yml` | Listo para configurar |
 | 5 | Generador de componentes | `node scripts/component.js <NombrePascal>` | `scripts/component.js` | Probado |
-| 6 | Gestor de contenido | `node scripts/md-to-html.js <carpeta-md> <salida>` | `scripts/md-to-html.js` | Pendiente |
-| 7 | Monitor de sitios | `node scripts/monitor.js sites/sites.json` | `scripts/monitor.js` | Pendiente |
-| 8 | Informes para clientes | `node scripts/report.js informe.json informe-cliente.html` | `scripts/report.js` | Pendiente |
+| 6 | Gestor de contenido | `node scripts/md-to-html.js <carpeta-md> <salida>` | `scripts/md-to-html.js` | Probado |
+| 7 | Monitor de sitios | `node scripts/monitor.js sites/sites.json` | `scripts/monitor.js` | Probado |
+| 8 | Informes para clientes | `node scripts/report.js informe.json informe-cliente.html` | `scripts/report.js` | Probado |
+
+## 📡 Investigación 2026 aplicada
+
+![Panel holográfico de analítica web futurista](assets/img/panel-cwv.jpg)
+
+Tras investigar el estado del rendimiento web en 2026, los módulos se alinean con las **Core Web Vitals** (LCP ≤ 2,5s · INP ≤ 200ms · CLS ≤ 0,1):
+
+- **Auditor v2026:** categorías accesibilidad/rendimiento/seo/buenas-prácticas con checks de CLS (width/height), formatos AVIF/WebP, lazy bajo el fold (nunca en el hero), scripts bloqueantes, canonical/Open Graph, `rel="noopener"` e IDs duplicados.
+- **Optimizador:** AVIF principal + WebP de respaldo en 480/800/1200px, con `optimization-report.json` de pesos por variante.
+- **Scaffold:** genera también `.github/workflows/deploy.yml` (con `concurrency: cancel-in-progress: false`), `404.html` y `manifest.webmanifest`, más checklist CWV en su README.
+- **Pipeline web:** selector de versión de Node, pasos opcionales de auditoría/optimización y monitor programado con cron horario (GitHub Actions).
+- **Monitor:** historial persistente (`monitor-history.json`) y cálculo de **uptime** por sitio.
+- **Informes:** recomendaciones automáticas según los hallazgos (CLS/LCP/INP, accesibilidad, SEO).
+
+## 🌐 Modo web (anime-futurista)
+
+La portada `index.html` es una app web con los 8 módulos funcionando en el navegador (sin subir datos a ningún servidor):
+
+![Ciudad futurista anime: la web de Urukais KLick en el navegador](assets/img/ciudad-futura.jpg)
+
+```bash
+# Arrancar la web (http://localhost:3000):
+npm start
+
+# O sin descargar nada:
+python3 -m http.server 3000 --bind 0.0.0.0
+```
+
+Guía completa paso a paso: [`INSTRUCCIONES.md`](INSTRUCCIONES.md) · 🐧 Garuda Linux: [`DESPLIEGUE-GARUDA.md`](DESPLIEGUE-GARUDA.md)
 
 ## Uso rápido
 
@@ -59,10 +107,59 @@ Crear un componente:
 node scripts/component.js TarjetaProducto
 ```
 
+Convertir Markdown a HTML e informar a un cliente:
+
+```bash
+node scripts/md-to-html.js contenido dist
+node scripts/report.js informe.json informe-cliente.html
+```
+
+## ⚙️ Configuración (.env) y opciones útiles
+
+Copia `.env.example` a `.env` y rellena `SLACK_WEBHOOK_URL`, `WEBHOOK_URL` (webhook genérico) o `MONITOR_EMAIL`. Los scripts cargan `.env` solos; la terminal tiene prioridad.
+
+```bash
+node scripts/scaffold.js landing mi-proyecto --dry-run   # ver qué se crearía
+node scripts/scaffold.js landing mi-proyecto --docker --git
+node scripts/component.js MiModal modal --dry-run
+node scripts/audit.js mi-proyecto --out informe --fail-under=80 --lighthouse
+node scripts/optimize-images.js assets/img dist/img --quality=80 --widths=480,800,1200 --formats=avif,webp
+node scripts/monitor.js sites/sites.json --watch=60      # continuo (sin --watch: puntual)
+node scripts/report.js informe.json informe-cliente.html monitor-history.json
+```
+
+## 🧪 Pruebas
+
+Batería completa sin dependencias extra (crea sus propias muestras, servidores locales y archivos temporales):
+
+```bash
+npm install
+npm test
+```
+
+Cubre: scaffold (4 tipos, `--dry-run`, `--docker`, `--git`), componentes, auditor (muestras con fallos CWV/accesibilidad, página limpia 100/100, `--fail-under`, `--lighthouse`), optimizador (variantes e informe de pesos), Markdown (front matter e índice), monitor (200/500/caído, webhook y correo simulado) e informes cruzados.
+
+## 🚀 Despliegue (GitHub Pages + cron)
+
+![Cohete de despliegue anime con checkmarks en verde](assets/img/despliegue-cohete.jpg)
+
+El ciclo completo ya está montado y validado en la *pull request* (jobs `calidad` y `vista-previa` en verde ✅):
+
+1. **Fusiona la PR** `urukais-klick-anime-futurista` → `main`: `gh pr merge 1 --merge`
+2. **GitHub Pages** ya está activado como *workflow* en este repo: al fusionar, el job `publicar` despliega solo en https://urukaisk-maker.github.io/urukais-web-automation/
+3. **Monitor programado:** el workflow [`monitor.yml`](.github/workflows/monitor.yml) comprueba los sitios cada hora (cron) — prueba inmediata en *Actions → Monitor horario → Run workflow*
+4. **Secretos opcionales:** `SLACK_WEBHOOK_URL`, `WEBHOOK_URL`, `MONITOR_EMAIL` en *Settings → Secrets and variables → Actions*
+
+> Notas de versión y lista de verificación tras fusionar: [`CHANGELOG.md`](CHANGELOG.md)
+
 ## Limitaciones conocidas
 
 - **Auditor:** las comprobaciones son heurísticas y básicas. No sustituyen a Lighthouse ni a una auditoría completa de accesibilidad.
 - **Optimizador:** requiere `npm install` antes de ejecutarse.
-- **Monitor:** las alertas por Slack requieren la variable `SLACK_WEBHOOK_URL`. Las alertas por correo están pendientes.
-- **Pipeline:** la publicación en GitHub Pages requiere activar *Settings → Pages → Source → GitHub Actions*.
+- **Monitor:** alertas por Slack (`SLACK_WEBHOOK_URL`), webhook genérico (`WEBHOOK_URL`) o correo (`MONITOR_EMAIL`, vía `sendmail`/`mail` si están instalados; si no, quedan en `alertas-email.log`). El uptime 24/7 real lo da el cron de GitHub Actions, no la pestaña del navegador.
+- **Pipeline:** la publicación en GitHub Pages requiere activar *Settings → Pages → Source → GitHub Actions* (ya activado en este repo). El workflow `monitor.yml` comprueba los sitios cada hora vía cron; prueba inmediata en *Actions → Monitor horario → Run workflow*.
+- **Verificación tras fusionar a `main`:** job `publicar` en verde, URL pública de Pages accesible y primera ejecución del cron (ver `CHANGELOG.md`).
 
+---
+
+⚡ **Urukais KLick** · Manuel Casimiro Carrasco · 2026 · Hecho en Garuda Linux 🐧
