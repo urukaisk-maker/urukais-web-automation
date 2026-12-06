@@ -38,6 +38,10 @@ function checkPage(html) {
   if (!/<meta\s+name=["']description["']/i.test(html)) add('seo', 'Falta la meta descripción.');
   if (!/<link\s+[^>]*rel=["']canonical["']/i.test(html)) add('seo', 'Falta el enlace canonical (rel="canonical").');
   if (!/<meta\s+property=["']og:title["']/i.test(html)) add('seo', 'Faltan Open Graph (og:title) para compartir en redes.');
+  if (!/application\/ld\+json/i.test(html)) add('seo', 'Sin datos estructurados JSON-LD (Schema.org): invisibles para agentes IA. Genera con scripts/ai-ready.js');
+  [...html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)].forEach((m) => {
+    try { JSON.parse(m[1]); } catch { add('seo', 'JSON-LD mal formado (JSON inválido): los buscadores lo ignorarán.'); }
+  });
   if (!/<meta\s+name=["']viewport["']/i.test(html)) add('rendimiento', 'Falta la meta viewport.');
 
   // --- Rendimiento / Core Web Vitals 2026 ---
@@ -56,7 +60,10 @@ function checkPage(html) {
   // Scripts bloqueantes en el <head> (dañan el LCP)
   const head = html.match(/<head[^>]*>([\s\S]*?)<\/head>/i)?.[1] || '';
   (head.match(/<script\b[^>]*>/gi) || []).forEach((s) => {
-    if (!/\b(defer|async)\b/i.test(s) && !/type=["']module["']/i.test(s)) add('rendimiento', `Script bloqueante en <head> sin defer/async: ${s.slice(0, 60)}`);
+    const type = ((s.match(/type=["']([^"']+)["']/i) || [])[1] || '').toLowerCase();
+    const isDataBlock = type && !['module', 'text/javascript', 'application/javascript'].includes(type); // ld+json, speculationrules, importmap…
+    if (isDataBlock) return;
+    if (!/\b(defer|async)\b/i.test(s) && type !== 'module') add('rendimiento', `Script bloqueante en <head> sin defer/async: ${s.slice(0, 60)}`);
   });
   // Peso JS orientativo: webs con <200KB comprimido aprueban CWV mucho más
   const scripts = (html.match(/<script\b/gi) || []).length;
@@ -83,6 +90,12 @@ function checkPage(html) {
     if (!new RegExp(`rel=["']preconnect["'][^>]*href=["']https?://${origin.replace(/\./g, '\\.')}`, 'i').test(html)) add('rendimiento', `Fuente externa sin preconnect a ${origin}: riesgo de bloqueo tipográfico (LCP).`);
   });
   if (/@font-face/i.test(html) && !/font-display\s*:/i.test(html)) add('rendimiento', '@font-face sin font-display (swap/optional): puede causar saltos de texto (CLS).');
+  if (!/speculationrules/i.test(html)) add('rendimiento', 'Sin Speculation Rules: precarga/prerender podría hacer la navegación casi instantánea (2026).');
+  else {
+    const specBlock = (html.match(/<script[^>]*type=["']speculationrules["'][^>]*>([\s\S]*?)<\/script>/i) || [])[1] || '';
+    if (/(logout|cart|checkout|login|\/api\/)\s*["']\s*\}\s*\]/i.test(specBlock) && !/"not"/.test(specBlock)) add('rendimiento', 'Speculation Rules apuntan a rutas sensibles sin lista de exclusión: añade cláusulas "not".');
+    if (/"prerender"/.test(specBlock) && !/"not"/.test(specBlock)) add('rendimiento', 'Prerender sin exclusiones: limita el prerender a rutas seguras (prefetch por defecto).');
+  }
 
   // --- INP: manejadores pesados, clicables no accesibles, DOM masivo ---
   (html.match(/<[^>]+\son\w+\s*=\s*["'][^"']*(while\s*\(|for\s*\()/gi) || []).forEach((h) => add('rendimiento', `Manejador de evento pesado (bucle síncrono): ${h.slice(0, 60)}`));
@@ -152,7 +165,13 @@ function checkPage(html) {
 }
 
 const categories = ['accesibilidad', 'rendimiento', 'seo', 'buenas-practicas'];
-const results = walk(dir).map((file) => ({ file, issues: checkPage(fs.readFileSync(file, 'utf8')) }));
+const results = walk(dir).map((file) => ({ file, bytes: fs.statSync(file).size, issues: checkPage(fs.readFileSync(file, 'utf8')) }));
+if (fs.existsSync(path.join(dir, 'llms.txt')) && fs.statSync(path.join(dir, 'llms.txt')).size < 50) {
+  results.forEach((r) => r.issues.push({ category: 'seo', message: 'llms.txt existe pero está prácticamente vacío: complétalo con tus páginas principales.' }));
+}
+if (!fs.existsSync(path.join(dir, 'llms.txt'))) {
+  results.forEach((r) => r.issues.push({ category: 'seo', message: 'Falta llms.txt en la raíz (resumen para agentes IA). Genera con: node scripts/ai-ready.js ' + dir }));
+}
 const all = results.flatMap((r) => r.issues);
 const summary = Object.fromEntries(categories.map((c) => [c, all.filter((i) => i.category === c).length]));
 const score = Math.max(0, 100 - all.length * 5);

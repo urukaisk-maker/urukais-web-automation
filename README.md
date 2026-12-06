@@ -46,11 +46,12 @@ npm install
 | 1 | Generador de proyectos | `node scripts/scaffold.js <landing\|portafolio\|tienda\|blog> <nombre>` | `scripts/scaffold.js` | Probado |
 | 2 | Auditor de calidad | `node scripts/audit.js <carpeta> --out informe` | `scripts/audit.js` | Probado |
 | 3 | Optimizador de imágenes | `node scripts/optimize-images.js <entrada> <salida>` | `scripts/optimize-images.js` | Probado |
-| 4 | Pipeline de despliegue | GitHub Actions en cada PR y push a `main` | `.github/workflows/deploy.yml` | Listo para configurar |
+| 4 | Pipeline de despliegue | GitHub Actions en cada PR y push a `main` | `.github/workflows/deploy.yml` | Activo (Pages + Cron) |
 | 5 | Generador de componentes | `node scripts/component.js <NombrePascal>` | `scripts/component.js` | Probado |
 | 6 | Gestor de contenido | `node scripts/md-to-html.js <carpeta-md> <salida>` | `scripts/md-to-html.js` | Probado |
 | 7 | Monitor de sitios | `node scripts/monitor.js sites/sites.json` | `scripts/monitor.js` | Probado |
 | 8 | Informes para clientes | `node scripts/report.js informe.json informe-cliente.html` | `scripts/report.js` | Probado |
+| 9 | IA Ready + Velocidad Instantánea | `node scripts/ai-ready.js <carpeta> --inject --speculation` | `scripts/ai-ready.js` | Probado |
 
 ## 📡 Investigación 2026 aplicada
 

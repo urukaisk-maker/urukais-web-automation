@@ -9,9 +9,10 @@ checkNode();
 const [, , type, name] = process.argv;
 const FLAGS = process.argv.slice(4);
 const dryRun = FLAGS.includes('--dry-run');
+const aiReady = FLAGS.includes('--ai-ready');
 
 if (!TYPES.includes(type) || !name) {
-  console.error(`Uso: node scripts/scaffold.js <${TYPES.join('|')}> <nombre> [--docker] [--git] [--dry-run]`);
+  console.error(`Uso: node scripts/scaffold.js <${TYPES.join('|')}> <nombre> [--docker] [--git] [--ai-ready] [--dry-run]`);
   process.exit(1);
 }
 
@@ -19,7 +20,8 @@ const root = path.resolve(name);
 if (dryRun) {
   console.log(`🔍 Dry-run: se crearían estos archivos en ${root} (sin escribir nada):`);
   for (const f of ['index.html','css/styles.css','js/main.js','.editorconfig','.prettierrc.json','.gitignore','.github/workflows/deploy.yml','404.html','manifest.webmanifest','README.md']) console.log('  +', f);
-  if (FLAGS.includes('--docker')) { console.log('  + Dockerfile'); console.log('  + nginx.conf'); }
+if (FLAGS.includes('--docker')) { console.log('  + Dockerfile'); console.log('  + nginx.conf'); }
+  if (aiReady) { console.log('  + llms.txt'); console.log('  + structured-data.json'); console.log('  (index.html con JSON-LD + Speculation Rules)'); }
   if (FLAGS.includes('--git')) console.log('  (además: git init en la carpeta)');
   process.exit(0);
 }
@@ -140,6 +142,13 @@ Push a main con el workflow de arriba + Settings → Pages → Source → GitHub
 if (FLAGS.includes('--docker')) {
   files['Dockerfile'] = `FROM nginx:alpine\nCOPY . /usr/share/nginx/html\nCOPY nginx.conf /etc/nginx/conf.d/default.conf\nEXPOSE 80\n`;
   files['nginx.conf'] = `server { listen 80; root /usr/share/nginx/html; index index.html;\n  location / { try_files $uri $uri/ /404.html; }\n}\n`;
+}
+if (aiReady) {
+  files['llms.txt'] = `# ${name}\n\n> ${titles[type]} generada con Urukais KLick.\n\n## Páginas principales\n- [Inicio](index.html)\n\n## Sobre esta guía\n- Generado con Urukais KLick (scaffold --ai-ready).\n`;
+  files['structured-data.json'] = JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name, description: `${titles[type]} de ${name}`, inLanguage: 'es' }, null, 2);
+  const ld = `<script type="application/ld+json">\n${files['structured-data.json']}\n</script>`;
+  const spec = `<script type="speculationrules">\n{"prefetch":[{"source":"document","where":{"and":[{"href_matches":"/*"},{"not":[{"href_matches":"/api/*"},{"href_matches":"/*logout*"},{"href_matches":"/*login*"},{"href_matches":"/*cart*"},{"href_matches":"/*checkout*"}]}]}}]}\n</script>`;
+  files['index.html'] = files['index.html'].replace('</head>', `${ld}\n${spec}\n</head>`);
 }
 for (const [file, content] of Object.entries(files)) {
   const full = path.join(root, file);

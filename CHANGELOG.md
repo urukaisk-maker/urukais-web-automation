@@ -1,5 +1,11 @@
 # 📝 Notas de versión — Urukais KLick
 
+## 🚧 v0.3.0 — Módulo 9 IA Ready (en preparación)
+
+- **Nuevo módulo 9** (`scripts/ai-ready.js` + pestaña web): genera `llms.txt` y datos estructurados Schema.org (JSON-LD) para agentes IA, e inyecta Speculation Rules (precarga/prerender) para navegación casi instantánea.
+- **Auditor:** nuevos checks de `llms.txt`, JSON-LD y Speculation Rules.
+- **Informes:** presupuesto de peso con insignia 🌿 Web Ligera / Bajo Consumo.
+
 ## v0.2.0 — Nave anime-futurista completa (en la rama `urukais-klick-anime-futurista`)
 
 ### 🌐 Web

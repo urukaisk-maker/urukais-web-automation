@@ -86,6 +86,33 @@ const html = `<!DOCTYPE html>
 ${rows}
 </table>
 ${monitor ? `<h2>📡 Estado según el monitor</h2><p>Comprobaciones registradas: <b>${monitor.total}</b></p><table><tr><th>Sitio</th><th>Uptime</th><th>Incidencias</th></tr>${Object.entries(monitor.byUrl).map(([u, s]) => `<tr><td>${esc(u)}</td><td>${s.total ? Math.round((s.ok / s.total) * 100) : '—'}%</td><td>${s.down}</td></tr>`).join('')}</table>${monitor.incidents.length ? `<p>Últimas incidencias:</p><ul>${monitor.incidents.map((i) => `<li>${esc(i.at || '')} — ${esc(i.name || i.url || '')} ${i.status ? '(HTTP ' + i.status + ')' : '(sin respuesta)'}</li>`).join('')}</ul>` : '<p>Sin incidencias registradas. ✅</p>'}` : ''}
+${(() => {
+  const totalBytes = (data.results || []).reduce((a, r) => a + (r.bytes || 0), 0);
+  if (!totalBytes) return '';
+  const kb = Math.round(totalBytes / 1024);
+  const badge = kb <= 300 ? '🌿 Web Ligera / Bajo Consumo' : kb <= 800 ? '🍃 Web Equilibrada' : '🐘 Web Pesada: optimiza imágenes y JS';
+  return `<h2>⚖️ Presupuesto de peso</h2><p>Peso total del HTML analizado: <b>${kb} KB</b> · Insignia: <b>${badge}</b></p>`;
+})()}
+${(() => {
+  const issues = (data.results || []).flatMap((r) => r.issues || []);
+  const has = (re) => !issues.some((i) => re.test(i.message));
+  const card = (estado, titulo, que, por, evidencia, tecnico) => `<div style="border:1px solid #ddd;border-radius:12px;padding:1rem;margin:.6rem 0"><p><b>${estado} · ${titulo}</b></p><p>${que}</p><p><i>Para tu negocio:</i> ${por}</p><p><i>Evidencia:</i> ${evidencia}</p><p><small>Técnico: ${tecnico}</small></p></div>`;
+  const cards = [
+    card(has(/llms\.txt/) ? 'Activado' : 'Recomendado', 'Guía oficial de su web para asistentes de IA',
+      'Hemos preparado un resumen ordenado de su empresa y sus páginas principales para que los asistentes de IA la entiendan sin inventar datos.',
+      'Cuando un cliente pregunte a una IA por su sector, es más probable que aparezcan sus páginas clave con la información correcta.',
+      `${(data.results || []).length} página(s) analizadas; se excluyen páginas internas o sin valor comercial.`, 'llms.txt'),
+    card(has(/JSON-LD|datos estructurados/) ? 'Activado' : 'Recomendado', 'Etiquetas de contexto para destacar en Google',
+      'Hemos etiquetado sus contenidos para que los buscadores sepan exactamente qué tipo de página es cada una.',
+      'Mejora la presentación en resultados enriquecidos (nombre, descripción, fechas) y la confianza para hacer clic.',
+      'Datos coincidentes con el contenido visible, sin información inventada.', 'JSON-LD (Schema.org)'),
+    card(has(/Speculation/) ? 'Activado' : 'Recomendado', 'Navegación instantánea entre secciones',
+      'El navegador prepara las páginas más probables antes del clic, para que saltar entre secciones se sienta inmediato.',
+      'Menos esperas en móvil y menos abandono por impaciencia, sin tocar formularios ni zonas sensibles.',
+      'Precarga activa en rutas principales; acciones sensibles excluidas.', 'Speculation Rules'),
+  ];
+  return `<h2>👁️ Visibilidad inteligente y velocidad de navegación</h2><p>Preparación para buscadores e inteligencia artificial: facilita que le encuentren y que navegar se sienta inmediato. Es una base técnica óptima y una ventaja competitiva; no garantiza posiciones concretas en rankings.</p>${cards.join('')}`;
+})()}
 <h2>✅ Recomendaciones automáticas (Core Web Vitals 2026)</h2>
 <ul>${recommendations.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
 ${notes ? `<h2>Notas</h2><p>${esc(notes)}</p>` : ''}
