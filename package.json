@@ -1,0 +1,20 @@
+{
+  "name": "urukais-klick",
+  "version": "0.1.0",
+  "description": "Automatizaciones para el desarrollo web profesional",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "scaffold": "node scripts/scaffold.js",
+    "audit": "node scripts/audit.js",
+    "optimize": "node scripts/optimize-images.js",
+    "component": "node scripts/component.js",
+    "content": "node scripts/md-to-html.js",
+    "monitor": "node scripts/monitor.js",
+    "report": "node scripts/report.js"
+  },
+  "dependencies": {
+    "sharp": "^0.33.0"
+  }
+}
