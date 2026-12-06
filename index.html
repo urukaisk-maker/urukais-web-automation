@@ -1,8 +1,47 @@
 <!DOCTYPE html>
 <html lang="es">
-<head><meta charset="UTF-8"><title>Urukais KLick</title></head>
-<body style="background:#ff3d7f;color:#ffd23f;font-family:sans-serif;text-align:center;padding:4rem">
-<h1>URUKAIS KLICK</h1>
-<p>Automatización para el desarrollo web profesional</p>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Urukais KLick: automatizaciones para el desarrollo web profesional.">
+  <title>Urukais KLick ⚡ Automatización web</title>
+  <style>
+    :root { --ink:#0d0d14; --paper:#fff4e6; --magenta:#ff3d7f; --cyan:#00e5ff; --yellow:#ffd23f; --violet:#7b2cbf; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { background:var(--paper); color:var(--ink); font-family:system-ui,sans-serif; line-height:1.6; overflow-x:hidden; }
+    header { background:var(--magenta); border-bottom:6px solid var(--ink); padding:4rem 1.5rem 5rem; text-align:center; }
+    .logo { font-weight:900; font-size:clamp(3rem,10vw,6.5rem); color:var(--yellow); letter-spacing:2px; text-shadow:5px 5px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink); transform:rotate(-2deg); display:inline-block; }
+    .tagline { display:inline-block; margin-top:1rem; background:var(--ink); color:var(--paper); padding:.5rem 1.2rem; font-weight:700; transform:skew(-8deg); box-shadow:6px 6px 0 var(--cyan); }
+    main { max-width:1100px; margin:0 auto; padding:3rem 1.25rem; }
+    h2 { display:inline-block; background:var(--cyan); padding:0 .6rem; border:4px solid var(--ink); box-shadow:6px 6px 0 var(--ink); font-size:2rem; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:1.75rem; margin-top:2rem; }
+    .card { background:#fff; border:4px solid var(--ink); box-shadow:8px 8px 0 var(--ink); padding:1.5rem; position:relative; transition:transform .15s, box-shadow .15s; }
+    .card:hover { transform:translate(-4px,-4px); box-shadow:12px 12px 0 var(--magenta); }
+    .num { position:absolute; top:-18px; left:-14px; width:50px; height:50px; display:grid; place-items:center; background:var(--violet); color:#fff; border:4px solid var(--ink); border-radius:50%; font-weight:900; font-size:1.4rem; }
+    .card:nth-child(even) .num { background:var(--magenta); }
+    .card h3 { font-size:1.3rem; margin:.4rem 0 .5rem; }
+    .tag { display:inline-block; margin-top:.8rem; font-size:.78rem; font-weight:700; background:var(--yellow); border:2px solid var(--ink); padding:.15rem .55rem; }
+    footer { text-align:center; padding:2rem; font-weight:700; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 class="logo">URUKAIS KLICK</h1>
+    <p><span class="tagline">Automatiza tu desarrollo web como un héroe ⚡</span></p>
+  </header>
+  <main>
+    <h2>Los 8 módulos</h2>
+    <section class="grid">
+      <article class="card"><span class="num">1</span><h3>Generador de proyectos</h3><p>Crea la estructura de un sitio con linter, formateador y plantillas.</p><span class="tag">scripts/scaffold.js</span></article>
+      <article class="card"><span class="num">2</span><h3>Auditor de calidad</h3><p>Revisa accesibilidad, rendimiento y SEO básico, con informe.</p><span class="tag">scripts/audit.js</span></article>
+      <article class="card"><span class="num">3</span><h3>Optimizador de imágenes</h3><p>WebP y AVIF, tamaños responsivos y metadatos eliminados.</p><span class="tag">scripts/optimize-images.js</span></article>
+      <article class="card"><span class="num">4</span><h3>Pipeline de despliegue</h3><p>Pruebas en cada PR y publicación automática en main.</p><span class="tag">.github/workflows/</span></article>
+      <article class="card"><span class="num">5</span><h3>Generador de componentes</h3><p>HTML, estilos, script y pruebas a partir de una plantilla.</p><span class="tag">scripts/component.js</span></article>
+      <article class="card"><span class="num">6</span><h3>Gestor de contenido</h3><p>Convierte Markdown en páginas HTML, sin base de datos.</p><span class="tag">scripts/md-to-html.js</span></article>
+      <article class="card"><span class="num">7</span><h3>Monitor de sitios</h3><p>Disponibilidad, SSL y enlaces rotos, con alertas.</p><span class="tag">scripts/monitor.js</span></article>
+      <article class="card"><span class="num">8</span><h3>Informes para clientes</h3><p>Informes en HTML con gráficos y recomendaciones.</p><span class="tag">scripts/report.js</span></article>
+    </section>
+  </main>
+  <footer>Urukais KLick · Manuel Casimiro Carrasco</footer>
 </body>
 </html>
