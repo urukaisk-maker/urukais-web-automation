@@ -126,3 +126,15 @@ footer{text-align:center;color:var(--muted);padding:2rem 1rem;border-top:1px sol
 
 .skip-link{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
 .skip-link:focus{position:fixed;left:1rem;top:1rem;width:auto;height:auto;z-index:100;background:var(--cyan);color:#06121f;font-weight:700;padding:.6rem 1rem;border-radius:10px}
+
+/* 📱 Menú móvil desplegable (hamburguesa) — sustituye a la fila deslizable */
+.menu-btn{display:none;font-size:1.25rem;line-height:1;background:rgba(34,211,238,.08);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:.45rem .8rem;cursor:pointer;min-width:48px;min-height:44px}
+.menu-btn:hover{border-color:var(--cyan);box-shadow:0 0 14px rgba(34,211,238,.35)}
+@media(max-width:860px){
+  .menu-btn{display:inline-flex;align-items:center;justify-content:center;order:2}
+  .topbar .btn.ghost{order:2}
+  .tabs{display:none;order:3;flex-basis:100%;flex-direction:column;flex-wrap:nowrap;overflow:visible;gap:.4rem;padding:.5rem 0 .3rem;scroll-snap-type:none}
+  .tabs.open{display:flex}
+  .tabs button{width:100%;text-align:left;border-radius:12px;padding:.7rem 1rem;min-height:48px;font-size:1rem}
+  .tabs button.active{text-align:left}
+}

@@ -135,6 +135,8 @@ async function main() {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=X" rel="stylesheet">
 <style>@font-face{font-family:X;src:url(x.woff2);font-display:swap} :focus-visible{outline:2px solid #22d3ee}</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Limpia"}</script>
+<script type="speculationrules">{"prefetch":[{"source":"document"}]}</script>
 <script src="app.js" defer></script></head>
 <body><a href="#main" class="skip">Saltar al contenido</a>
 <header><nav><a href="/">Inicio</a></nav></header>
@@ -146,6 +148,7 @@ async function main() {
 <video width="640" height="360" src="v.mp4"></video>
 <form><label for="n">Nombre</label><input id="n" type="text"><button type="submit">Enviar</button></form>
 </main><footer>Fin</footer></body></html>`);
+  fs.writeFileSync(path.join(cleanDir, 'llms.txt'), '# Web limpia\n\n> Referencia de auditoría sin falsos positivos.\n\n## Páginas\n- [Inicio](index.html)\n');
   run([path.join(ROOT, 'scripts/audit.js'), cleanDir, '--out', path.join(TMP, 'inf-clean')]);
   const clean = JSON.parse(read(path.join(TMP, 'inf-clean.json')));
   ok(clean.score >= 90, `página limpia ≥90 (es ${clean.score})`);
@@ -247,11 +250,62 @@ async function main() {
   ok(yml.includes('jobs:') && yml.includes('calidad:') && yml.includes('publicar:'), 'jobs calidad/publicar definidos');
   console.log('  ℹ️  Validación real: PR en GitHub (verificar en la pestaña Actions).');
 
+  // ---------- 9. IA Ready ----------
+  section('🤖 9 · IA Ready + Speculation');
+  const aiDir = path.join(TMP, 'ai-proj'); fs.mkdirSync(aiDir, { recursive: true });
+  fs.writeFileSync(path.join(aiDir, 'index.html'), '<!doctype html><html lang="es"><head><title>Mi tienda del futuro</title><meta name="description" content="Tienda de ejemplo para probar el módulo 9 de Urukais KLick."></head><body><h1>Tienda</h1><a href="productos.html">Productos</a> <a href="https://example.com">Externo</a></body></html>');
+  const aiRun = run([path.join(ROOT, 'scripts/ai-ready.js'), aiDir, '--inject', '--speculation', '--url=https://example.com/tienda']);
+  ok(aiRun.status === 0, 'ai-ready sin errores');
+  ok(exists(path.join(aiDir, 'llms.txt')) && read(path.join(aiDir, 'llms.txt')).includes('Mi tienda del futuro'), 'genera llms.txt con el título');
+  ok(exists(path.join(aiDir, 'structured-data.json')), 'genera structured-data.json');
+  const aiHtml = read(path.join(aiDir, 'index.html'));
+  ok(aiHtml.includes('application/ld+json'), 'inyecta JSON-LD en el head');
+  ok(aiHtml.includes('speculationrules'), 'inyecta Speculation Rules');
+  run([path.join(ROOT, 'scripts/ai-ready.js'), aiDir, '--inject', '--speculation']);
+  const aiHtml2 = read(path.join(aiDir, 'index.html'));
+  ok((aiHtml2.match(/application\/ld\+json/g) || []).length === 1 && (aiHtml2.match(/speculationrules/g) || []).length === 1, 'inyección idempotente (sin duplicados)');
+
+  // Módulo 9 refinado: sin metadatos, artículo+producto, exclusiones y scaffold --ai-ready
+  const aiMin = path.join(TMP, 'ai-min'); fs.mkdirSync(aiMin, { recursive: true });
+  fs.writeFileSync(path.join(aiMin, 'index.html'), '<html><head></head><body><p>Sin título ni enlaces</p></body></html>');
+  const aiMinRun = run([path.join(ROOT, 'scripts/ai-ready.js'), aiMin]);
+  ok(aiMinRun.status === 0 && read(path.join(aiMin, 'llms.txt')).includes('Sitio web'), 'ai-ready sin metadatos: no crashea y usa título por defecto');
+  const aiShop = path.join(TMP, 'ai-shop'); fs.mkdirSync(aiShop, { recursive: true });
+  fs.writeFileSync(path.join(aiShop, 'index.html'), '<html lang="es"><head><title>Tienda Luna</title><meta name="description" content="Tienda lunar."></head><body><nav><a href="index.html">Inicio</a><a href="productos.html">Productos</a><a href="logout.html">Salir</a></nav><article><h1>Cohete KLick — 99 €</h1><p>Un producto.</p></article></body></html>');
+  run([path.join(ROOT, 'scripts/ai-ready.js'), aiShop, '--speculation', '--url=https://example.com']);
+  const shopSchema = read(path.join(aiShop, 'structured-data.json'));
+  ok(shopSchema.includes('BlogPosting'), 'JSON-LD: BlogPosting en artículo');
+  ok(shopSchema.includes('"Product"') && shopSchema.includes('"price": "99"'), 'JSON-LD: Product con precio real extraído');
+  const shopLlms = read(path.join(aiShop, 'llms.txt'));
+  ok(!shopLlms.includes('logout.html'), 'llms.txt curado: excluye rutas utilitarias/sensibles');
+  run([path.join(ROOT, 'scripts/ai-ready.js'), aiShop, '--speculation']);
+  const shopHtml = read(path.join(aiShop, 'index.html'));
+  ok(shopHtml.includes('speculationrules') && shopHtml.includes('/*logout*') && shopHtml.includes('"not"'), 'Speculation: exclusiones obligatorias presentes');
+  ok(shopHtml.includes('"prerender"') && !shopHtml.includes('"href_matches": "/logout.html"'), 'Speculation: prerender solo navegación principal (sin logout)');
+  const aiMulti = path.join(TMP, 'ai-multi'); fs.mkdirSync(aiMulti, { recursive: true });
+  fs.writeFileSync(path.join(aiMulti, 'index.html'), '<html lang="es"><head><title>BarStudio</title><meta name="description" content="Baile y música."></head><body><nav><a href="articulo.html">Blog</a><a href="tienda.html">Tienda</a><a href="logout.html">Salir</a></nav><h1>BarStudio</h1></body></html>');
+  fs.writeFileSync(path.join(aiMulti, 'articulo.html'), '<html lang="es"><head><title>Cómo empezar a bailar</title><meta property="og:type" content="article"></head><body><article><h1>Cómo empezar a bailar</h1><p>Guía.</p></article></body></html>');
+  fs.writeFileSync(path.join(aiMulti, 'tienda.html'), '<html lang="es"><head><title>Pack iniciado</title></head><body><h1>Pack iniciado</h1><p>29,90 €</p></body></html>');
+  fs.writeFileSync(path.join(aiMulti, 'logout.html'), '<html lang="es"><head><title>Salir</title></head><body><h1>Salir</h1></body></html>');
+  run([path.join(ROOT, 'scripts/ai-ready.js'), aiMulti, '--inject', '--url=https://barstudio.test']);
+  ok(read(path.join(aiMulti, 'articulo.html')).includes('BlogPosting'), 'JSON-LD por página: BlogPosting en el artículo (subpágina)');
+  ok(read(path.join(aiMulti, 'tienda.html')).includes('"Product"') && read(path.join(aiMulti, 'tienda.html')).includes('"price": "29.90"'), 'JSON-LD por página: Product con precio real en la tienda (subpágina)');
+  ok(!read(path.join(aiMulti, 'logout.html')).includes('application/ld+json'), 'JSON-LD por página: rutas sensibles sin schema');
+  const aiScaf = path.join(TMP, 'ai-scaf');
+  run([path.join(ROOT, 'scripts/scaffold.js'), 'tienda', aiScaf, '--ai-ready']);
+  ok(exists(path.join(aiScaf, 'llms.txt')) && read(path.join(aiScaf, 'index.html')).includes('application/ld+json'), 'scaffold --ai-ready: llms.txt + JSON-LD incluidos');
+  const aiBad = path.join(TMP, 'ai-bad'); fs.mkdirSync(aiBad, { recursive: true });
+  fs.writeFileSync(path.join(aiBad, 'index.html'), '<html lang="es"><head><title>Rota</title><script type="application/ld+json">{roto</script><script type="speculationrules">{"prerender":[{"source":"document","where":{"href_matches":"/*"}}]}</script></head><body><main><h1>Rota</h1></main></body></html>');
+  run([path.join(ROOT, 'scripts/audit.js'), aiBad, '--out', path.join(TMP, 'inf-aibad')]);
+  const aiBadMsgs = JSON.parse(read(path.join(TMP, 'inf-aibad.json'))).results.flatMap((x) => x.issues.map((i) => i.message)).join('\n');
+  ok(/JSON-LD mal formado/.test(aiBadMsgs), 'auditor: detecta JSON-LD mal formado');
+  ok(/Prerender sin exclusiones|apuntan a rutas sensibles/.test(aiBadMsgs), 'auditor: detecta prerender sin exclusiones');
+
   // ---------- Coherencia web ↔ CLI ----------
   section('🌐 Coherencia web ↔ CLI');
   const index = read(path.join(ROOT, 'index.html'));
   const readme = read(path.join(ROOT, 'README.md'));
-  ok(index.includes('Listo para configurar') && readme.includes('Listo para configurar'), 'módulo 4: mismo estado en web y README');
+  ok(index.includes('Activo (Pages + Cron)') && readme.includes('Activo (Pages + Cron)'), 'módulo 4: mismo estado en web y README');
   ok(!index.includes('>Nuevo<') && !index.includes('Validar en GitHub'), 'sin etiquetas “Nuevo/Validar” en la portada');
 
   console.log(`\n${'═'.repeat(52)}`);

@@ -1,0 +1,20 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "name": "⚡ Urukais KLick — Automatización Web Anime-Futurista",
+      "description": "Herramientas de automatización para desarrollo web profesional: crear, auditar, optimizar, desplegar, vigilar e informar a clientes.",
+      "url": "https://urukaisk-maker.github.io/urukais-web-automation/",
+      "inLanguage": "es"
+    },
+    {
+      "@type": "BlogPosting",
+      "headline": "⚡ Urukais KLick — Automatización Web Anime-Futurista",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://urukaisk-maker.github.io/urukais-web-automation/"
+      }
+    }
+  ]
+}

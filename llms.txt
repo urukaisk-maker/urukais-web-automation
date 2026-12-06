@@ -1,0 +1,19 @@
+# ⚡ Urukais KLick — Automatización Web Anime-Futurista
+
+> Herramientas de automatización para desarrollo web profesional: crear, auditar, optimizar, desplegar, vigilar e informar a clientes.
+
+URL: https://urukaisk-maker.github.io/urukais-web-automation/
+## Páginas principales
+- [📖 Instrucciones](INSTRUCCIONES.md)
+
+## Enlaces externos
+- [@urukaisk-maker](https://github.com/urukaisk-maker)
+- [@urukaisk-maker](https://github.com/urukaisk-maker)
+
+## Contenidos
+- CHANGELOG.md: 📝 Notas de versión — Urukais KLick
+- DESPLIEGUE-GARUDA.md: 🐧 Urukais KLick en Garuda Linux — descarga y despliegue
+- INSTRUCCIONES.md: ⚡ Urukais KLick — Instrucciones completas (anime-futurista)
+
+## Sobre esta guía
+- Resumen curado generado con Urukais KLick (scripts/ai-ready.js). Solo páginas principales y públicas; excluye utilitarias (404, login, carrito) y rutas bloqueadas en robots.txt.

@@ -21,14 +21,31 @@ const BOT_MSGS={
   content:'«El índice se genera solo con front matter (title, date, tags). ✍️»',
   monitor:'«El uptime real 24/7 lo da el cron de GitHub Actions (módulo 4), no esta pestaña. 📡»',
   report:'«Cruza la auditoría con el uptime del monitor: eso es lo que el cliente entiende. 📊»',
+  ai:'«Con llms.txt + JSON-LD los agentes IA te indexan sin alucinaciones. Y con Speculation Rules, navegar es instantáneo. 🤖»',
 };
 function go(tab){
+  closeMobileMenu();
   $$('.tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
   $$('.panel').forEach(p=>p.classList.toggle('active', p.id==='panel-'+tab));
   window.scrollTo({top:0,behavior:'smooth'});
   const bm=$('#bot-msg'); if(bm&&BOT_MSGS[tab]) bm.textContent=BOT_MSGS[tab];
 }
 $('#tabs').addEventListener('click', e=>{ const b=e.target.closest('[data-tab]'); if(b) go(b.dataset.tab); });
+/* 📱 Menú móvil desplegable */
+const menuBtn=$('#menu-btn'), tabsNav=$('#tabs');
+function closeMobileMenu(){
+  if(!tabsNav) return;
+  tabsNav.classList.remove('open');
+  if(menuBtn){ menuBtn.setAttribute('aria-expanded','false'); menuBtn.setAttribute('aria-label','Abrir menú de módulos'); menuBtn.textContent='☰'; }
+}
+menuBtn?.addEventListener('click', ()=>{
+  const open=tabsNav.classList.toggle('open');
+  menuBtn.setAttribute('aria-expanded', String(open));
+  menuBtn.setAttribute('aria-label', open?'Cerrar menú de módulos':'Abrir menú de módulos');
+  menuBtn.textContent=open?'✖':'☰';
+});
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeMobileMenu(); });
+window.matchMedia('(min-width: 861px)').addEventListener?.('change', e=>{ if(e.matches) closeMobileMenu(); });
 document.addEventListener('click', e=>{ const b=e.target.closest('[data-goto]'); if(b) go(b.dataset.goto); });
 
 /* ---------- Bot KLICK ---------- */
@@ -211,7 +228,10 @@ function runAudit(html){
   const ids=[...doc.querySelectorAll('[id]')].map(e=>e.id); const dupIds=ids.filter((x,i)=>ids.indexOf(x)!==i);
   add(dupIds.length===0,'ok','IDs únicos', dupIds.length?`Duplicados: ${[...new Set(dupIds)].join(', ')}`:'Sin duplicados','buenas-practicas');
   add(has('meta[name="theme-color"]'),'ok','theme-color','','buenas-practicas');
-  const bloqueantes=[...doc.querySelectorAll('head script')].filter(s=>!s.defer&&!s.async&&s.type!=='module');
+  add(!!doc.querySelector('script[type="application/ld+json"]'),'ok','Datos estructurados JSON-LD','Sin Schema.org: menos visible para agentes IA (usa el módulo 9)','seo');
+  add(!!doc.querySelector('script[type="speculationrules"]'),'ok','Speculation Rules (navegación instantánea)','Sin reglas de precarga/prerender (módulo 9)','rendimiento');
+  add(!!doc.querySelector('link[rel="llms"],a[href$="llms.txt"]')||html.includes('llms.txt'),'ok','llms.txt para agentes IA','Genera llms.txt con el módulo 9','seo');
+  const bloqueantes=[...doc.querySelectorAll('head script')].filter(s=>!s.defer&&!s.async&&s.type!=='module'&&!s.type);
   add(bloqueantes.length===0,'ok',`Scripts no bloqueantes en <head> (${bloqueantes.length})`, bloqueantes.length?'Usa defer/async: bloquean el LCP':'','rendimiento');
   const cats={};
   for(const c of checks){ cats[c.cat]=cats[c.cat]||{ok:0,total:0}; cats[c.cat].total++; if(c.ok)cats[c.cat].ok++; }
@@ -590,6 +610,11 @@ $('#rep-form').addEventListener('submit', e=>{
   const body=`<h2>📊 Informe de proyecto web</h2>
     <p><b>Cliente:</b> ${esc(client)}<br><b>Proyecto:</b> ${esc(project)}<br><b>Fecha:</b> ${esc(date)}</p><p><b>Estado general:</b> ${esc(estado)}</p>
     <p style="font-size:2.2rem;font-weight:900">Nota media: ${avg}/100</p>${bars}
+    <h3>👁️ Visibilidad inteligente y velocidad de navegación</h3>
+    <p><b>${$('#rep-ai-llms')?.checked?'Activado':'Recomendado'} · Guía oficial de su web para asistentes de IA:</b> resumen ordenado de su empresa y páginas principales, para que la IA no invente datos. <small>(llms.txt)</small></p>
+    <p><b>${$('#rep-ai-jsonld')?.checked?'Activado':'Recomendado'} · Etiquetas de contexto para destacar en Google:</b> ficha técnica invisible por página, coincidente con el contenido visible. <small>(JSON-LD)</small></p>
+    <p><b>${$('#rep-ai-spec')?.checked?'Activado':'Recomendado'} · Navegación instantánea entre secciones:</b> el navegador prepara las páginas probables antes del clic; formularios y zonas sensibles quedan fuera. <small>(Speculation Rules)</small></p>
+    <p><small>Base técnica óptima y ventaja competitiva: facilita la lectura por buscadores y navegadores modernos, sin promesas de posiciones concretas en rankings.</small></p>
     <h3>✅ Recomendaciones automáticas (Core Web Vitals 2026)</h3><ul>${recs.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>
     <h3>Notas y siguientes pasos</h3><p>${esc($('#rep-notes').value).replaceAll('\n','<br>')}</p>
     <p><small>Informe generado con Urukais KLick · Manuel Casimiro Carrasco</small></p>`;
@@ -601,3 +626,42 @@ $('#rep-form').addEventListener('submit', e=>{
 $('#rep-download').addEventListener('click', ()=>download('informe-cliente.html',repHTML,'text/html'));
 $('#rep-print').addEventListener('click', ()=>window.print());
 syncRepLabels();
+
+
+/* ---------- 9 · IA READY + SPECULATION ---------- */
+const aiFiles={llms:'',jsonld:'',spec:''}; let aiTab='llms';
+function buildAiReady(){
+  const name=$('#ai-name').value.trim()||'Mi web', desc=$('#ai-desc').value.trim(), base=($('#ai-url').value.trim()||'https://example.com').replace(/\/$/,'');
+  const pages=$('#ai-pages').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const [tx,href]=l.split('|').map(s=>s.trim()); return {text:tx||href, href:href||'#'};});
+  const wantL=$('#ai-llms').checked, wantJ=$('#ai-jsonld').checked, wantS=$('#ai-spec').checked;
+  aiFiles.llms=`# ${name}\n\n> ${desc}\n\nURL: ${base}/\n\n## Páginas principales\n${pages.map(p=>`- [${p.text}](${p.href})`).join('\n')}\n\n## Sobre esta guía\n- Resumen curado generado con Urukais KLick (módulo 9). Solo páginas principales y públicas; excluye utilitarias (404, login, carrito) y rutas bloqueadas en robots.txt.\n`;
+  aiFiles.jsonld=JSON.stringify({'@context':'https://schema.org','@type':'WebSite',name,description:desc,url:base+'/',inLanguage:'es',publisher:{'@type':'Organization',name:'Urukais KLick'}},null,2);
+  const SENS=/(404|login|logout|cart|checkout|admin|download|api)/i;
+  const notList=['/api/*','/*logout*','/*login*','/*cart*','/*checkout*','/*download*','/*admin*'].map(h=>({href_matches:h}));
+  const specRules={prefetch:[{source:'document',where:{and:[{href_matches:'/*'},{not:notList}]}}]};
+  const prePages=pages.map(p=>p.href).filter(h=>h&&!SENS.test(h)).slice(0,5);
+  if(prePages.length) specRules.prerender=prePages.map(h=>({source:'document',where:{and:[{href_matches:h.startsWith('/')?h:'/'+h},{not:notList}]}}));
+  aiFiles.spec=`<script type="speculationrules">\n${JSON.stringify(specRules,null,2)}\n<\/script>`;
+  const parts=[];
+  if(wantL) parts.push('🤖 llms.txt');
+  if(wantJ) parts.push('🧾 JSON-LD');
+  if(wantS) parts.push('⚡ Speculation Rules');
+  $('#ai-badge').innerHTML=`Incluye: <b>${parts.join(' · ')||'(nada seleccionado)'}</b><br>🌿 Si además mantienes el HTML ligero (<300KB), el informe del módulo 8 te dará la insignia <b>Web Ligera / Bajo Consumo</b>.`;
+  showAiCode(aiTab);
+}
+function showAiCode(tab){
+  aiTab=tab;
+  $$('.code-tabs button[data-at]').forEach(b=>b.classList.toggle('active',b.dataset.at===tab));
+  $('#ai-code').textContent=aiFiles[tab]||'—';
+}
+$('#ai-form').addEventListener('submit', e=>{e.preventDefault();buildAiReady();$('#ai-download').disabled=false;toast('🤖 Archivos IA generados');});
+$$('.code-tabs button[data-at]').forEach(b=>b.addEventListener('click',()=>showAiCode(b.dataset.at)));
+$('#ai-copy').addEventListener('click', ()=>copyText(aiFiles[aiTab]));
+$('#ai-download').addEventListener('click', ()=>{
+  const files=[];
+  if($('#ai-llms').checked) files.push({name:'llms.txt',content:aiFiles.llms});
+  if($('#ai-jsonld').checked) files.push({name:'structured-data.json',content:aiFiles.jsonld});
+  if($('#ai-spec').checked) files.push({name:'speculation-rules.html',content:aiFiles.spec+'\n'});
+  download('ia-ready.zip', makeZip(files));
+});
+buildAiReady();
