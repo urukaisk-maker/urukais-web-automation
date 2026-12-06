@@ -1,8 +1,23 @@
 # ⚡ Urukais KLick
 
+![Urukais KLick — desarrolladora anime en un espacio de trabajo holográfico del futuro](assets/img/hero-anime-futuro.jpg)
+
+> **Tu nave de desarrollo web a la velocidad de un KLick** 🚀
+
 Herramientas de automatización para el desarrollo web profesional: desde crear un proyecto hasta revisarlo, optimizarlo, desplegarlo, vigilarlo e informar a clientes, con menos trabajo repetitivo.
 
 > Proyecto creado por **Manuel Casimiro Carrasco** ([@urukaisk-maker](https://github.com/urukaisk-maker)).
+
+## 📸 Galería
+
+| | |
+|---|---|
+| ![Ciudad futurista anime de noche con neones](assets/img/ciudad-futura.jpg) | ![Panel holográfico de métricas Core Web Vitals](assets/img/panel-cwv.jpg) |
+| *Neo-Barcelona 2080: bienvenido a la nave* | *Panel de control CWV 2026: LCP · INP · CLS* |
+
+![Robot asistente KLICK-BOT con paneles holográficos](assets/img/robot-asistente.jpg)
+
+*KLICK-BOT, el asistente de la nave: te sugiere el siguiente paso en cada módulo.*
 
 ## Requisitos
 
@@ -35,18 +50,22 @@ npm install
 
 ## 📡 Investigación 2026 aplicada
 
+![Panel holográfico de analítica web futurista](assets/img/panel-cwv.jpg)
+
 Tras investigar el estado del rendimiento web en 2026, los módulos se alinean con las **Core Web Vitals** (LCP ≤ 2,5s · INP ≤ 200ms · CLS ≤ 0,1):
 
 - **Auditor v2026:** categorías accesibilidad/rendimiento/seo/buenas-prácticas con checks de CLS (width/height), formatos AVIF/WebP, lazy bajo el fold (nunca en el hero), scripts bloqueantes, canonical/Open Graph, `rel="noopener"` e IDs duplicados.
 - **Optimizador:** AVIF principal + WebP de respaldo en 480/800/1200px, con `optimization-report.json` de pesos por variante.
 - **Scaffold:** genera también `.github/workflows/deploy.yml` (con `concurrency: cancel-in-progress: false`), `404.html` y `manifest.webmanifest`, más checklist CWV en su README.
-- **Pipeline web:** selector de versión de Node, pasos opcionales de auditoría/optimización y monitor 24/7 con cron horario.
+- **Pipeline web:** selector de versión de Node, pasos opcionales de auditoría/optimización y monitor programado con cron horario (GitHub Actions).
 - **Monitor:** historial persistente (`monitor-history.json`) y cálculo de **uptime** por sitio.
 - **Informes:** recomendaciones automáticas según los hallazgos (CLS/LCP/INP, accesibilidad, SEO).
 
 ## 🌐 Modo web (anime-futurista)
 
 La portada `index.html` es una app web con los 8 módulos funcionando en el navegador (sin subir datos a ningún servidor):
+
+![Ciudad futurista anime: la web de Urukais KLick en el navegador](assets/img/ciudad-futura.jpg)
 
 ```bash
 npm start          # http://localhost:3000
@@ -107,6 +126,9 @@ node scripts/report.js informe.json informe-cliente.html monitor-history.json
 
 - **Auditor:** las comprobaciones son heurísticas y básicas. No sustituyen a Lighthouse ni a una auditoría completa de accesibilidad.
 - **Optimizador:** requiere `npm install` antes de ejecutarse.
-- **Monitor:** las alertas por Slack requieren la variable `SLACK_WEBHOOK_URL`. Las alertas por correo están pendientes.
+- **Monitor:** alertas por Slack (`SLACK_WEBHOOK_URL`), webhook genérico (`WEBHOOK_URL`) o correo (`MONITOR_EMAIL`, vía `sendmail`/`mail` si están instalados; si no, quedan en `alertas-email.log`). El uptime 24/7 real lo da el cron de GitHub Actions, no la pestaña del navegador.
 - **Pipeline:** la publicación en GitHub Pages requiere activar *Settings → Pages → Source → GitHub Actions*.
 
+---
+
+⚡ **Urukais KLick** · Manuel Casimiro Carrasco · 2026 · Hecho en Garuda Linux 🐧
