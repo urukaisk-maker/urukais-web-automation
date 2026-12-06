@@ -1,0 +1,68 @@
+# Módulo 4: Pipeline de despliegue
+name: Calidad y despliegue
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  calidad:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Auditoría de calidad
+        run: node scripts/audit.js . --out informe
+      - name: Subir informe
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-${{ github.sha }}
+          path: informe.*
+
+  vista-previa:
+    if: github.event_name == 'pull_request'
+    needs: calidad
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar sitio
+        run: |
+          mkdir -p site
+          cp index.html site/
+          cp -r docs site/ 2>/dev/null || true
+      - name: Subir vista previa
+        uses: actions/upload-artifact@v4
+        with:
+          name: vista-previa-${{ github.head_ref }}
+          path: site/
+          retention-days: 7
+
+  publicar:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: calidad
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar sitio
+        run: |
+          mkdir -p site
+          cp index.html site/
+          cp -r docs site/ 2>/dev/null || true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/
+      - id: despliegue
+        uses: actions/deploy-pages@v4
