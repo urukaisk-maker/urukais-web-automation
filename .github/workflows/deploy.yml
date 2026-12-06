@@ -21,13 +21,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Auditoría de calidad
-        run: node scripts/audit.js . --out informe
+      - name: Instalar dependencias (sharp)
+        run: npm install
+      - name: Auditoría de calidad (bloquea si < 50)
+        run: node scripts/audit.js . --out informe --fail-under=50
+      - name: Optimizar imágenes (validación)
+        run: |
+          if [ -d assets/img ]; then node scripts/optimize-images.js assets/img dist/img; fi
       - name: Subir informe
         uses: actions/upload-artifact@v4
         with:
           name: informe-${{ github.sha }}
           path: informe.*
+          if-no-files-found: ignore
 
   vista-previa:
     if: github.event_name == 'pull_request'

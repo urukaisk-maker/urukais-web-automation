@@ -184,6 +184,19 @@ node scripts/report.js informe/informe.json informe-cliente.html
 - **Presupuesto JS:** <200KB comprimidos — las webs ligeras aprueban las CWV el 87% de las veces.
 - **Pipeline:** `concurrency` con `cancel-in-progress: false` y página `404.html` en el despliegue a GitHub Pages; monitor opcional con cron horario.
 
+## 8. ✅ Mejoras de la revisión 9/10 (aplicadas)
+
+- **Chequeo de entorno** (`scripts/lib/check-env.js`): Node ≥18 en todos los scripts; `sharp` en el optimizador; aviso de `gh` si falta.
+- **`.env` centralizado** (`scripts/lib/load-env.js` + `.env.example`): Slack, webhook genérico y correo del monitor sin exportar variables a mano.
+- **Scaffold:** `--docker` (Dockerfile + nginx), `--git` (git init) y `--dry-run` (vista previa sin escribir). **Componentes:** tipo por argumento (tarjeta, modal, sección, faq…) y `--dry-run`.
+- **Auditor:** salida legible en `.md` **y** `.html`, bloqueo `--fail-under=N` para pipelines, y modo `--lighthouse` de orientación a auditoría profunda externa (PageSpeed Insights en la web).
+- **Optimizador:** `--quality`, `--widths` y `--formats` (AVIF/WebP/JPEG/PNG).
+- **Pipeline:** auditoría con umbral + optimización como validación antes de publicar; validado en PR real (jobs en verde).
+- **Markdown:** front matter (title, date, summary, tags) e **índice automático** `index.html`.
+- **Monitor:** código HTTP e historial de caídas, webhook genérico, correo (`sendmail`/`mail` si existe; si no, `alertas-email.log`) y modo `--watch` continuo además del puntual.
+- **Informes:** cruzan auditoría + monitor (uptime e incidencias) con estado general y recomendaciones en lenguaje de cliente.
+- **Contenido web:** sin promesas ambiguas — el «24/7» es el cron de GitHub Actions, el módulo 4 se presenta como *Listo para configurar* y KLICK-BOT sugiere el siguiente paso en cada módulo.
+
 ## 6. Limitaciones conocidas
 
 - **Auditor:** heurísticas básicas; no sustituye a Lighthouse ni a una auditoría completa de accesibilidad.

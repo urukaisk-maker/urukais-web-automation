@@ -3,9 +3,14 @@
 const fs = require('fs');
 const path = require('path');
 
+const { checkNode } = require('./lib/check-env');
+checkNode();
 const dir = process.argv[2] || '.';
 const outIdx = process.argv.indexOf('--out');
 const outBase = outIdx > -1 ? process.argv[outIdx + 1] : 'informe';
+const failArg = process.argv.find((a) => a.startsWith('--fail-under='));
+const failUnder = failArg ? Number(failArg.split('=')[1]) : null;
+const wantLighthouse = process.argv.includes('--lighthouse');
 
 function walk(d) {
   return fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
@@ -91,4 +96,23 @@ results.forEach((r) => {
 });
 fs.writeFileSync(`${outBase}.md`, md);
 
-console.log(`Auditoría lista: ${results.length} página(s), puntuación ${score}/100 → ${outBase}.md`);
+// Resumen legible en HTML para compartir con clientes
+const escH = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const rowsHtml = results.flatMap((r) => r.issues.length
+  ? r.issues.map((i) => `<tr><td>⚠️</td><td>${escH(r.file)}: ${escH(i.message)}</td><td>${escH(i.category)}</td></tr>`)
+  : [`<tr><td>✅</td><td>${escH(r.file)}: sin hallazgos</td><td>—</td></tr>`]).join('\n');
+fs.writeFileSync(`${outBase}.html`, `<!DOCTYPE html>\n<html lang="es"><head><meta charset="UTF-8"><title>Informe de calidad — Urukais KLick</title><style>body{font-family:system-ui;max-width:820px;margin:2rem auto;padding:0 1rem;line-height:1.6;color:#221b4d}h1{color:#6d28d9}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:.5rem}</style></head><body><h1>🔍 Informe de calidad</h1><p><b>Puntuación: ${score}/100</b> · Páginas: ${results.length} · ${new Date().toLocaleDateString('es-ES')}</p><table><tr><th></th><th>Hallazgo</th><th>Categoría</th></tr>\n${rowsHtml}\n</table><p><small>Generado con Urukais KLick · Heurísticas rápidas: no sustituye a Lighthouse</small></p></body></html>\n`);
+
+if (wantLighthouse) {
+  const { execSync } = require('child_process');
+  let lh = false;
+  try { execSync('command -v lighthouse', { stdio: 'ignore' }); lh = true; } catch {}
+  if (lh) console.log('🔦 Lighthouse detectado: ejecútalo con: lighthouse <url> --output=json --output-path=lighthouse.json');
+  else console.log('🔦 Lighthouse no instalado. Auditoría profunda: PageSpeed Insights (pagespeed.web.dev) o instala: npm i -g lighthouse');
+}
+
+console.log(`Auditoría lista: ${results.length} página(s), puntuación ${score}/100 → ${outBase}.md (+ .json y .html)`);
+if (failUnder !== null && score < failUnder) {
+  console.error(`❌ Puntuación ${score} < umbral ${failUnder} (--fail-under): el pipeline debe bloquear el despliegue.`);
+  process.exit(1);
+}

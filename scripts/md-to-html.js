@@ -65,6 +65,17 @@ function mdToHtml(md) {
   return html;
 }
 
+function parseFrontMatter(md) {
+  const m = md.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+  if (!m) return { meta: {}, body: md };
+  const meta = {};
+  for (const line of m[1].split('\n')) {
+    const kv = line.match(/^([A-Za-z-]+):\s*(.+)$/);
+    if (kv) meta[kv[1].trim().toLowerCase()] = kv[2].trim().replace(/^["']|["']$/g, '');
+  }
+  return { meta, body: md.slice(m[0].length) };
+}
+
 const page = (title, body) => `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -90,11 +101,26 @@ if (!files.length) {
   console.error(`Sin archivos .md en "${input}".`);
   process.exit(1);
 }
+const posts = [];
 for (const file of files) {
-  const md = fs.readFileSync(path.join(input, file), 'utf8');
-  const title = md.match(/^# (.+)$/m)?.[1] || path.parse(file).name;
-  const dest = path.join(output, path.parse(file).name + '.html');
-  fs.writeFileSync(dest, page(title, mdToHtml(md)));
-  console.log(`✔ ${file} → ${dest}`);
+  const raw = fs.readFileSync(path.join(input, file), 'utf8');
+  const { meta, body } = parseFrontMatter(raw);
+  const title = meta.title || body.match(/^# (.+)$/m)?.[1] || path.parse(file).name;
+  const destName = path.parse(file).name + '.html';
+  const metaHtml = [
+    meta.date ? `<p><small>📅 ${esc(meta.date)}</small></p>` : '',
+    meta.summary ? `<p><em>${esc(meta.summary)}</em></p>` : '',
+    meta.tags ? `<p><small>🏷️ ${esc(meta.tags)}</small></p>` : '',
+  ].join('');
+  fs.writeFileSync(path.join(output, destName), page(title, metaHtml + mdToHtml(body)));
+  posts.push({ title, date: meta.date || '', summary: meta.summary || '', tags: meta.tags || '', href: destName });
+  console.log(`✔ ${file} → ${path.join(output, destName)}`);
+}
+// Índice de navegación con todas las páginas
+if (!files.includes('index.md')) {
+  posts.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const items = posts.map((post) => `<li><a href="${post.href}">${esc(post.title)}</a>${post.date ? ` <small>(${esc(post.date)})</small>` : ''}${post.summary ? ` — ${esc(post.summary)}` : ''}</li>`).join('\n');
+  fs.writeFileSync(path.join(output, 'index.html'), page('Índice — Urukais KLick', `<h1>📚 Índice</h1><ul>\n${items}\n</ul>`));
+  console.log(`✔ índice generado en ${path.join(output, 'index.html')}`);
 }
 console.log(`✔ ${files.length} página(s) generadas en ${output}`);

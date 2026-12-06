@@ -4,14 +4,25 @@ const fs = require('fs');
 const path = require('path');
 
 const TYPES = ['landing', 'portafolio', 'tienda', 'blog'];
+const { checkNode } = require('./lib/check-env');
+checkNode();
 const [, , type, name] = process.argv;
+const FLAGS = process.argv.slice(4);
+const dryRun = FLAGS.includes('--dry-run');
 
 if (!TYPES.includes(type) || !name) {
-  console.error(`Uso: node scripts/scaffold.js <${TYPES.join('|')}> <nombre>`);
+  console.error(`Uso: node scripts/scaffold.js <${TYPES.join('|')}> <nombre> [--docker] [--git] [--dry-run]`);
   process.exit(1);
 }
 
 const root = path.resolve(name);
+if (dryRun) {
+  console.log(`🔍 Dry-run: se crearían estos archivos en ${root} (sin escribir nada):`);
+  for (const f of ['index.html','css/styles.css','js/main.js','.editorconfig','.prettierrc.json','.gitignore','.github/workflows/deploy.yml','404.html','manifest.webmanifest','README.md']) console.log('  +', f);
+  if (FLAGS.includes('--docker')) { console.log('  + Dockerfile'); console.log('  + nginx.conf'); }
+  if (FLAGS.includes('--git')) console.log('  (además: git init en la carpeta)');
+  process.exit(0);
+}
 if (fs.existsSync(root)) {
   console.error(`La carpeta "${name}" ya existe.`);
   process.exit(1);
@@ -126,10 +137,18 @@ Push a main con el workflow de arriba + Settings → Pages → Source → GitHub
 `,
 };
 
+if (FLAGS.includes('--docker')) {
+  files['Dockerfile'] = `FROM nginx:alpine\nCOPY . /usr/share/nginx/html\nCOPY nginx.conf /etc/nginx/conf.d/default.conf\nEXPOSE 80\n`;
+  files['nginx.conf'] = `server { listen 80; root /usr/share/nginx/html; index index.html;\n  location / { try_files $uri $uri/ /404.html; }\n}\n`;
+}
 for (const [file, content] of Object.entries(files)) {
   const full = path.join(root, file);
   fs.mkdirSync(path.dirname(full), { recursive: true });
   fs.writeFileSync(full, content);
 }
 
+if (FLAGS.includes('--git')) {
+  try { require('child_process').execSync('git init -q', { cwd: root }); console.log('🌿 git init ejecutado'); }
+  catch { console.error('⚠️  No se pudo ejecutar git init (¿git instalado?)'); }
+}
 console.log(`✔ Proyecto "${name}" (${type}) creado en ${root}`);

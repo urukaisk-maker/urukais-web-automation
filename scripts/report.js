@@ -5,6 +5,17 @@
 const fs = require('fs');
 
 const [, , input = 'informe.json', output = 'informe-cliente.html'] = process.argv;
+const monitorPath = process.argv[4] || null;
+let monitor = null;
+if (monitorPath) {
+  try {
+    const hist = JSON.parse(fs.readFileSync(monitorPath, 'utf8'));
+    const rows = Array.isArray(hist) ? hist : [];
+    const byUrl = {};
+    for (const r of rows) { byUrl[r.url] = byUrl[r.url] || { total: 0, ok: 0, down: 0 }; byUrl[r.url].total++; if (r.ok) byUrl[r.url].ok++; else byUrl[r.url].down++; }
+    monitor = { total: rows.length, byUrl, incidents: rows.filter((r) => !r.ok).slice(-5) };
+  } catch { console.error(`⚠️  No se pudo leer el historial del monitor: ${monitorPath}`); }
+}
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -74,6 +85,7 @@ const html = `<!DOCTYPE html>
 <table><tr><th></th><th>Comprobación</th><th>Categoría / detalle</th></tr>
 ${rows}
 </table>
+${monitor ? `<h2>📡 Estado según el monitor</h2><p>Comprobaciones registradas: <b>${monitor.total}</b></p><table><tr><th>Sitio</th><th>Uptime</th><th>Incidencias</th></tr>${Object.entries(monitor.byUrl).map(([u, s]) => `<tr><td>${esc(u)}</td><td>${s.total ? Math.round((s.ok / s.total) * 100) : '—'}%</td><td>${s.down}</td></tr>`).join('')}</table>${monitor.incidents.length ? `<p>Últimas incidencias:</p><ul>${monitor.incidents.map((i) => `<li>${esc(i.at || '')} — ${esc(i.name || i.url || '')} ${i.status ? '(HTTP ' + i.status + ')' : '(sin respuesta)'}</li>`).join('')}</ul>` : '<p>Sin incidencias registradas. ✅</p>'}` : ''}
 <h2>✅ Recomendaciones automáticas (Core Web Vitals 2026)</h2>
 <ul>${recommendations.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
 ${notes ? `<h2>Notas</h2><p>${esc(notes)}</p>` : ''}

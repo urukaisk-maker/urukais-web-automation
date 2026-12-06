@@ -11,10 +11,22 @@ async function copyText(t){ try{ await navigator.clipboard.writeText(t); toast('
 document.addEventListener('click', e=>{ const b=e.target.closest('[data-copy]'); if(b) copyText(b.dataset.copy); });
 
 /* ---------- Navegación por pestañas ---------- */
+const BOT_MSGS={
+  inicio:'«¡Hola, creador! Elige un módulo arriba y empecemos a construir el futuro. ⚡»',
+  scaffold:'«Siguiente paso tras crear: audita tu proyecto en el módulo 2. 🔍»',
+  audit:'«¿Ves un aviso de CLS? Pon width/height a tus imágenes. ¿LCP bajo? Hero en AVIF sin lazy. 🎯»',
+  images:'«Recuerda: AVIF primero, WebP de respaldo, y lazy solo bajo el fold. 🖼️»',
+  pipeline:'«Con la auditoría en verde, fusiona la PR y activa Pages: Settings → Pages → GitHub Actions. 🚀»',
+  component:'«Pega el componente y luego audita la página completa en el módulo 2. 🧩»',
+  content:'«El índice se genera solo con front matter (title, date, tags). ✍️»',
+  monitor:'«El uptime real 24/7 lo da el cron de GitHub Actions (módulo 4), no esta pestaña. 📡»',
+  report:'«Cruza la auditoría con el uptime del monitor: eso es lo que el cliente entiende. 📊»',
+};
 function go(tab){
   $$('.tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
   $$('.panel').forEach(p=>p.classList.toggle('active', p.id==='panel-'+tab));
   window.scrollTo({top:0,behavior:'smooth'});
+  const bm=$('#bot-msg'); if(bm&&BOT_MSGS[tab]) bm.textContent=BOT_MSGS[tab];
 }
 $('#tabs').addEventListener('click', e=>{ const b=e.target.closest('[data-tab]'); if(b) go(b.dataset.tab); });
 document.addEventListener('click', e=>{ const b=e.target.closest('[data-goto]'); if(b) go(b.dataset.goto); });
@@ -206,6 +218,11 @@ $('#audit-run').addEventListener('click', ()=>{
   renderAudit(runAudit(html));
 });
 $('#audit-demo').addEventListener('click', ()=>{ $('#audit-input').value=DEMO_HTML; toast('▶ Ejemplo cargado'); });
+$('#audit-deep')?.addEventListener('click', ()=>{
+  const u=$('#audit-url').value.trim();
+  if(!u){ toast('⚠️ Escribe la URL pública de tu web'); return; }
+  window.open('https://pagespeed.web.dev/analysis?url='+encodeURIComponent(u),'_blank','noopener');
+});
 $('#audit-clear').addEventListener('click', ()=>{ $('#audit-input').value=''; $('#audit-result').classList.add('hidden'); });
 $('#audit-file').addEventListener('change', async e=>{
   const f=e.target.files[0]; if(!f) return;
@@ -349,7 +366,9 @@ function buildComponent(){
     hero:`<section class="${cls}"><h2>{{t}}</h2><p>{{x}}</p><a href="#">Empezar 🚀</a></section>`,
     formulario:`<form class="${cls}" onsubmit="return false"><h3>{{t}}</h3><input placeholder="Tu nombre" aria-label="Nombre"><input type="email" placeholder="tu@email.com" aria-label="Email"><button>Enviar</button></form>`,
     navbar:`<nav class="${cls}"><strong>⚡ {{t}}</strong><span><a href="#">Inicio</a> <a href="#">Proyectos</a> <a href="#">Contacto</a></span></nav>`,
-    faq:`<div class="${cls}"><h3>{{t}}</h3><details><summary>{{x}}</summary><p>Respuesta de ejemplo. Edita este texto con tu información.</p></details><details><summary>¿Cómo se usa?</summary><p>Pega el HTML, el CSS y el JS en tu proyecto. Sin dependencias.</p></details></div>`
+    faq:`<div class="${cls}"><h3>{{t}}</h3><details><summary>{{x}}</summary><p>Respuesta de ejemplo. Edita este texto con tu información.</p></details><details><summary>¿Cómo se usa?</summary><p>Pega el HTML, el CSS y el JS en tu proyecto. Sin dependencias.</p></details></div>`,
+    modal:`<div class="${cls}-overlay"><div class="${cls}" role="dialog" aria-modal="true"><h3>{{t}}</h3><p>{{x}}</p><button>Cerrar</button></div></div>`,
+    seccion:`<section class="${cls}"><h2>{{t}}</h2><p>{{x}}</p><a href="#">Empezar 🚀</a></section>`
   };
   compFiles.html=bodies[type].replaceAll('{{t}}',esc(title)).replaceAll('{{x}}',esc(text));
   compFiles.css=`.${cls}{font-family:system-ui,sans-serif;background:linear-gradient(135deg,#0d0a2e,#141034);color:#e8e6ff;border:1px solid #22d3ee;border-radius:16px;padding:1.2rem;box-shadow:0 0 18px rgba(34,211,238,.25)}
@@ -383,6 +402,9 @@ buildComponent();
 
 /* ---------- 6 · MARKDOWN → HTML ---------- */
 function mdToHtml(md){
+  let fmTitle='';
+  const fm=md.match(/^---\n([\s\S]*?)\n---\n?/);
+  if(fm){ const tm=fm[1].match(/^title:\s*(.+)$/m); if(tm) fmTitle=tm[1].trim().replace(/^["']|["']$/g,''); md=md.slice(fm[0].length); }
   const lines=md.split('\n'); let html='',inList=false,inCode=false,inTable=false,tableHead=false,codeBuf=[];
   const inline=s=>esc(s)
     .replace(/!\[([^\]]*)\]\(([^)]+)\)/g,'<img alt="$1" src="$2" style="max-width:100%;border-radius:12px">')
@@ -417,9 +439,15 @@ function mdToHtml(md){
   if(inTable) html+='</table>';
   if(inList) html+='</ul>';
   if(inCode) html+='<pre>'+esc(codeBuf.join('\n'))+'</pre>';
-  return html;
+  return (fmTitle?'<h1>'+esc(fmTitle)+'</h1>':'')+html;
 }
-const MD_SAMPLE=`# Mi artículo del futuro 🚀
+const MD_SAMPLE=`---
+title: Mi artículo del futuro 🚀
+date: 2026-12-06
+tags: web, futuro
+---
+
+# Mi artículo del futuro 🚀
 
 Bienvenido a **Urukais KLick**. Este texto en *Markdown* se convierte en HTML al instante.
 
@@ -538,8 +566,10 @@ $('#rep-form').addEventListener('submit', e=>{
   if(+$('#rep-a11y').value<70) recs.push('Accesibilidad: alt en imágenes, un único <h1> y etiquetas en todos los formularios.');
   if(+$('#rep-seo').value<70) recs.push('SEO: title, meta description, canonical y Open Graph en todas las páginas.');
   if(!recs.length) recs.push('Sin puntos débiles: mantén el presupuesto de rendimiento y vigila con el monitor tras cada despliegue.');
+  const uptimeV=$('#rep-uptime')?.value||'—', incV=$('#rep-incidents')?.value||'0';
+  const estado=`Nota media ${avg}/100 · Uptime ${uptimeV}% · Incidencias: ${incV}`;
   const body=`<h2>📊 Informe de proyecto web</h2>
-    <p><b>Cliente:</b> ${esc(client)}<br><b>Proyecto:</b> ${esc(project)}<br><b>Fecha:</b> ${esc(date)}</p>
+    <p><b>Cliente:</b> ${esc(client)}<br><b>Proyecto:</b> ${esc(project)}<br><b>Fecha:</b> ${esc(date)}</p><p><b>Estado general:</b> ${esc(estado)}</p>
     <p style="font-size:2.2rem;font-weight:900">Nota media: ${avg}/100</p>${bars}
     <h3>✅ Recomendaciones automáticas (Core Web Vitals 2026)</h3><ul>${recs.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>
     <h3>Notas y siguientes pasos</h3><p>${esc($('#rep-notes').value).replaceAll('\n','<br>')}</p>

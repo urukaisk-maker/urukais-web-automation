@@ -47,7 +47,7 @@
       </div>
       <p class="credit">Proyecto creado por <b>Manuel Casimiro Carrasco</b> · <a href="https://github.com/urukaisk-maker" target="_blank" rel="noopener">@urukaisk-maker</a></p>
       <div class="stats">
-        <div><b>8</b><span>módulos</span></div><div><b>100%</b><span>en tu navegador</span></div><div><b>0</b><span>registro necesario</span></div><div><b>24/7</b><span>monitorización</span></div>
+        <div><b>8</b><span>módulos</span></div><div><b>100%</b><span>en tu navegador</span></div><div><b>0</b><span>registro necesario</span></div><div><b>Cron</b><span>monitor programado</span></div>
       </div>
     </div>
     <div class="hero-img">
@@ -63,11 +63,11 @@
     <button class="card" data-goto="scaffold"><span class="card-ico">🏗️</span><h3>1 · Generador de proyectos</h3><p>Crea landings, portafolios, tiendas y blogs listos para usar y descárgalos en .zip.</p><span class="tag ok">Probado</span></button>
     <button class="card" data-goto="audit"><span class="card-ico">🔍</span><h3>2 · Auditor de calidad</h3><p>Revisa SEO, accesibilidad y buenas prácticas de cualquier HTML. Puntuación 0–100.</p><span class="tag ok">Probado</span></button>
     <button class="card" data-goto="images"><span class="card-ico">🖼️</span><h3>3 · Optimizador de imágenes</h3><p>Comprime y redimensiona tus imágenes aquí mismo, sin subirlas a ningún servidor.</p><span class="tag ok">Probado</span></button>
-    <button class="card" data-goto="pipeline"><span class="card-ico">🚀</span><h3>4 · Pipeline de despliegue</h3><p>Genera tu GitHub Actions para publicar en GitHub Pages en cada push a main.</p><span class="tag warn">Validar en GitHub</span></button>
+    <button class="card" data-goto="pipeline"><span class="card-ico">🚀</span><h3>4 · Pipeline de despliegue</h3><p>Genera tu GitHub Actions para publicar en GitHub Pages en cada push a main.</p><span class="tag ok">Listo para configurar</span></button>
     <button class="card" data-goto="component"><span class="card-ico">🧩</span><h3>5 · Generador de componentes</h3><p>Tarjetas, botones, héroes y formularios con HTML, CSS y JS listos para pegar.</p><span class="tag ok">Probado</span></button>
-    <button class="card" data-goto="content"><span class="card-ico">✍️</span><h3>6 · Gestor de contenido</h3><p>Escribe en Markdown y obtén HTML bonito al instante, con vista previa en vivo.</p><span class="tag warn">Nuevo</span></button>
-    <button class="card" data-goto="monitor"><span class="card-ico">📡</span><h3>7 · Monitor de sitios</h3><p>Vigila tus webs: estado, tiempo de respuesta e historial guardado en tu navegador.</p><span class="tag warn">Nuevo</span></button>
-    <button class="card" data-goto="report"><span class="card-ico">📊</span><h3>8 · Informes para clientes</h3><p>Convierte la auditoría en un informe profesional descargable para tu cliente.</p><span class="tag warn">Nuevo</span></button>
+    <button class="card" data-goto="content"><span class="card-ico">✍️</span><h3>6 · Gestor de contenido</h3><p>Escribe en Markdown y obtén HTML bonito al instante, con vista previa en vivo.</p><span class="tag ok">Probado</span></button>
+    <button class="card" data-goto="monitor"><span class="card-ico">📡</span><h3>7 · Monitor de sitios</h3><p>Vigila tus webs: estado, tiempo de respuesta e historial guardado en tu navegador.</p><span class="tag ok">Probado</span></button>
+    <button class="card" data-goto="report"><span class="card-ico">📊</span><h3>8 · Informes para clientes</h3><p>Convierte la auditoría en un informe profesional descargable para tu cliente.</p><span class="tag ok">Probado</span></button>
   </div>
 
   <div class="cwv">
@@ -146,6 +146,11 @@
     <button class="btn" id="audit-json" disabled>⬇️ Informe JSON</button>
     <button class="btn" id="audit-html" disabled>⬇️ Informe HTML</button>
   </div>
+  <div class="glass deep-box">
+    <h3>🔦 Auditoría profunda (externa, opcional)</h3>
+    <p class="hint">Las comprobaciones de arriba son rápidas y locales. Para datos reales de usuarios (CrUX) y Lighthouse completo, abre tu URL pública en PageSpeed Insights:</p>
+    <div class="row"><input id="audit-url" type="url" placeholder="https://tu-web.com" style="flex:1"><button class="btn small" id="audit-deep" type="button">🔦 Abrir PageSpeed Insights</button></div>
+  </div>
   <div id="audit-result" class="glass hidden"></div>
 </section>
 
@@ -196,7 +201,7 @@
   <div class="grid2">
     <form id="comp-form" class="glass">
       <label>Nombre (PascalCase)<input id="comp-name" value="TarjetaProducto" pattern="[A-Z][A-Za-z0-9]*" required></label>
-      <label>Tipo<select id="comp-type"><option value="tarjeta">Tarjeta</option><option value="boton">Botón</option><option value="hero">Hero</option><option value="formulario">Formulario</option><option value="navbar">Navbar</option><option value="faq">FAQ (acordeón)</option></select></label>
+      <label>Tipo<select id="comp-type"><option value="tarjeta">Tarjeta</option><option value="boton">Botón</option><option value="hero">Hero</option><option value="formulario">Formulario</option><option value="navbar">Navbar</option><option value="faq">FAQ (acordeón)</option><option value="modal">Modal</option><option value="seccion">Sección</option></select></label>
       <label>Título<input id="comp-title" value="Producto del futuro"></label>
       <label>Texto<input id="comp-text" value="Un producto increíble, rápido y con mucho neón."></label>
       <button class="btn primary" type="submit">⚡ Generar componente</button>
@@ -261,6 +266,8 @@
       <label>Accesibilidad <b id="r2v">90</b><input type="range" id="rep-a11y" min="0" max="100" value="90"></label>
       <label>SEO <b id="r3v">78</b><input type="range" id="rep-seo" min="0" max="100" value="78"></label>
       <label>Buenas prácticas <b id="r4v">92</b><input type="range" id="rep-bp" min="0" max="100" value="92"></label>
+      <label>Uptime del monitor (%)<input id="rep-uptime" type="number" min="0" max="100" value="99"></label>
+      <label>Incidencias registradas<input id="rep-incidents" type="number" min="0" value="0"></label>
       <label>Notas<textarea id="rep-notes" rows="4">La web carga rápido y es accesible. Mejora sugerida: añadir texto alternativo a 3 imágenes.</textarea></label>
       <button class="btn primary" type="submit">⚡ Generar informe</button>
       <button class="btn" type="button" id="rep-download" disabled>⬇️ Descargar HTML</button>

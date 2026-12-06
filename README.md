@@ -27,7 +27,7 @@ npm install
 | 1 | Generador de proyectos | `node scripts/scaffold.js <landing\|portafolio\|tienda\|blog> <nombre>` | `scripts/scaffold.js` | Probado |
 | 2 | Auditor de calidad | `node scripts/audit.js <carpeta> --out informe` | `scripts/audit.js` | Probado |
 | 3 | Optimizador de imágenes | `node scripts/optimize-images.js <entrada> <salida>` | `scripts/optimize-images.js` | Probado |
-| 4 | Pipeline de despliegue | GitHub Actions en cada PR y push a `main` | `.github/workflows/deploy.yml` | Pendiente de validar en GitHub |
+| 4 | Pipeline de despliegue | GitHub Actions en cada PR y push a `main` | `.github/workflows/deploy.yml` | Listo para configurar |
 | 5 | Generador de componentes | `node scripts/component.js <NombrePascal>` | `scripts/component.js` | Probado |
 | 6 | Gestor de contenido | `node scripts/md-to-html.js <carpeta-md> <salida>` | `scripts/md-to-html.js` | Probado |
 | 7 | Monitor de sitios | `node scripts/monitor.js sites/sites.json` | `scripts/monitor.js` | Probado |
@@ -87,6 +87,20 @@ Convertir Markdown a HTML e informar a un cliente:
 ```bash
 node scripts/md-to-html.js contenido dist
 node scripts/report.js informe.json informe-cliente.html
+```
+
+## ⚙️ Configuración (.env) y opciones útiles
+
+Copia `.env.example` a `.env` y rellena `SLACK_WEBHOOK_URL`, `WEBHOOK_URL` (webhook genérico) o `MONITOR_EMAIL`. Los scripts cargan `.env` solos; la terminal tiene prioridad.
+
+```bash
+node scripts/scaffold.js landing mi-proyecto --dry-run   # ver qué se crearía
+node scripts/scaffold.js landing mi-proyecto --docker --git
+node scripts/component.js MiModal modal --dry-run
+node scripts/audit.js mi-proyecto --out informe --fail-under=80 --lighthouse
+node scripts/optimize-images.js assets/img dist/img --quality=80 --widths=480,800,1200 --formats=avif,webp
+node scripts/monitor.js sites/sites.json --watch=60      # continuo (sin --watch: puntual)
+node scripts/report.js informe.json informe-cliente.html monitor-history.json
 ```
 
 ## Limitaciones conocidas

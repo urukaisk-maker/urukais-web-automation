@@ -4,18 +4,19 @@
 const fs = require('fs');
 const path = require('path');
 
-const [, , input = 'assets/img', output = 'dist/img'] = process.argv;
-const WIDTHS = [480, 800, 1200];
-const FORMATS = ['webp', 'avif'];
+const { checkNode, checkSharp } = require('./lib/check-env');
+checkNode();
+const positional = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const [input = 'assets/img', output = 'dist/img'] = positional;
+const flagVal = (name, def) => { const f = process.argv.find((a) => a.startsWith(name + '=')); return f ? f.split('=')[1] : def; };
+const QUALITY = Math.min(100, Math.max(1, Number(flagVal('--quality', 75)) || 75));
+const WIDTHS = flagVal('--widths', '480,800,1200').split(',').map(Number).filter((n) => n > 0);
+const FORMATS = flagVal('--formats', 'webp,avif').split(',').map((s) => s.trim().toLowerCase()).filter((s) => ['webp','avif','jpeg','png'].includes(s));
 
 async function run() {
+  if (!checkSharp()) process.exit(1);
   let sharp;
-  try {
-    sharp = require('sharp');
-  } catch {
-    console.error('Falta sharp. Ejecuta: npm install');
-    process.exit(1);
-  }
+  try { sharp = require('sharp'); } catch { process.exit(1); }
 
   fs.mkdirSync(output, { recursive: true });
   const files = fs.readdirSync(input).filter((f) => /\.(jpe?g|png)$/i.test(f));
@@ -29,7 +30,7 @@ async function run() {
       for (const fmt of FORMATS) {
         // sharp elimina los metadatos por defecto: no usamos withMetadata()
         const dest = path.join(output, `${base}-${w}.${fmt}`);
-        await sharp(src).resize({ width: w, withoutEnlargement: true })[fmt]({ quality: 75 }).toFile(dest);
+        await sharp(src).resize({ width: w, withoutEnlargement: true })[fmt]({ quality: QUALITY }).toFile(dest);
         count++;
         report.push({ file, variant: `${base}-${w}.${fmt}`, bytes: fs.statSync(dest).size });
       }
