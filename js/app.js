@@ -35,7 +35,7 @@ function crc32(bytes){let c=0xFFFFFFFF;for(const b of bytes)c=CRC_TABLE[(c^b)&0x
 function makeZip(files){ // files: [{name, content(string)}]
   const enc=new TextEncoder(); const chunks=[]; const central=[]; let offset=0;
   for(const f of files){
-    const nameB=enc.encode(f.name), data=enc.encode(f.content), crc=crc32(data);
+    const nameB=enc.encode(f.name), data=(f.content instanceof Uint8Array)?f.content:enc.encode(f.content), crc=crc32(data);
     const local=new DataView(new ArrayBuffer(30));
     local.setUint32(0,0x04034b50,true); local.setUint16(4,20,true); local.setUint16(6,0,true);
     local.setUint16(8,0,true); local.setUint16(10,0,true); local.setUint16(12,0,true);
@@ -55,6 +55,11 @@ function makeZip(files){ // files: [{name, content(string)}]
   end.setUint32(0,0x06054b50,true); end.setUint16(8,files.length,true); end.setUint16(10,files.length,true);
   end.setUint32(12,cenSize,true); end.setUint32(16,offset,true);
   return new Blob([...chunks,...central,new Uint8Array(end.buffer)],{type:'application/zip'});
+}
+async function zipBlobs(files){ // [{name, blob}] -> Blob zip
+  const out=[];
+  for(const f of files) out.push({name:f.name, content:new Uint8Array(await f.blob.arrayBuffer())});
+  return makeZip(out);
 }
 
 /* ---------- 1 · SCAFFOLD ---------- */
@@ -106,6 +111,9 @@ function generateScaffold(){
     {name:`${name}/js/app.js`, content:`// ⚡ ${title} — generado por Urukais KLick\nconsole.log('🚀 ${name} listo');\n`},
     {name:`${name}/README.md`, content:`# ${title}\n\nProyecto **${type}** generado con Urukais KLick.\n\n## Uso\n\nAbre \`index.html\` en el navegador o sirve la carpeta:\n\n\`\`\`bash\nnpx serve ${name}\n\`\`\`\n`},
     {name:`${name}/.gitignore`, content:'node_modules/\ndist/\n.env.local\n'},
+    {name:`${name}/package.json`, content:JSON.stringify({name,version:'0.1.0',private:true,scripts:{start:'npx --yes serve . -l 3000'}},null,2)},
+    {name:`${name}/.github/workflows/deploy.yml`, content:'name: Calidad y despliegue\non:\n  push:\n    branches: [main]\npermissions:\n  contents: read\n  pages: write\n  id-token: write\nconcurrency:\n  group: pages\n  cancel-in-progress: false\njobs:\n  publicar:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/upload-pages-artifact@v3\n        with: { path: \'.\' }\n      - uses: actions/deploy-pages@v4\n'},
+    {name:`${name}/404.html`, content:'<!doctype html><html lang="es"><head><meta charset="utf-8"><title>404</title></head><body style="font-family:system-ui;text-align:center;padding:4rem"><h1>🛸 404 — perdido en el espacio</h1><a href="index.html">Volver al inicio</a></body></html>'},
   ];
   $('#sc-cmd').textContent=`node scripts/scaffold.js ${type} ${name}`;
   $('#sc-tree').textContent=scaffoldFiles.map(f=>'📄 '+f.name).join('\n');
@@ -135,7 +143,7 @@ let lastAudit=null;
 function runAudit(html){
   const doc=new DOMParser().parseFromString(html,'text/html');
   const checks=[];
-  const add=(ok,level,label,detail)=>checks.push({ok,level,label,detail});
+  const add=(ok,level,label,detail,cat='general')=>checks.push({ok,level,label,detail,cat});
   const has=(sel)=>!!doc.querySelector(sel);
   add(has('title')&&doc.title.trim().length>=10,'ok','Título de página', doc.title?`"${doc.title}" (${doc.title.length} caracteres)`:'Falta <title>');
   const desc=doc.querySelector('meta[name="description"]');
@@ -157,9 +165,27 @@ function runAudit(html){
   const scripts=doc.querySelectorAll('script').length;
   add(scripts<=5,'ok',`Scripts moderados (${scripts})`, scripts>5?'Muchos scripts pueden ralentizar la carga':'');
   add(html.length<300000,'ok',`Peso del HTML (${(html.length/1024).toFixed(1)} KB)`,'');
-  add(has('link[rel="icon"]'),'ok','Favicon configurado','');
+  add(has('link[rel="icon"]'),'ok','Favicon configurado','','buenas-practicas');
+  // --- Nuevos checks 2026: Core Web Vitals y buenas prácticas ---
+  const sinDims=imgs.filter(i=>!i.hasAttribute('width')||!i.hasAttribute('height'));
+  add(sinDims.length===0,'ok',`Imágenes con width/height (${imgs.length-sinDims.length}/${imgs.length})`, sinDims.length?'Sin dimensiones = saltos de layout (CLS ≤ 0,1 en riesgo)':'Protege el CLS','rendimiento');
+  const modernas=imgs.filter(i=>/\.(avif|webp)(\?|#|$)/i.test(i.getAttribute('src')||''));
+  add(imgs.length===0||modernas.length>0,'ok',`Formatos modernos AVIF/WebP (${modernas.length}/${imgs.length})`, modernas.length?'AVIF principal + WebP respaldo (2026)':'Convierte a AVIF/WebP: 30-50% menos peso','rendimiento');
+  const lazyImgs=imgs.filter(i=>i.loading==='lazy');
+  add(imgs.length===0||lazyImgs.length>0,'ok',`Lazy loading bajo el fold (${lazyImgs.length})`, lazyImgs.length?'El hero NO debe llevar lazy (daña el LCP)':'Aplica loading="lazy" bajo el fold, nunca en el hero','rendimiento');
+  add(has('link[rel="canonical"]'),'ok','Canonical','Falta rel="canonical"','seo');
+  add(!!doc.querySelector('meta[property="og:title"]'),'ok','Open Graph (og:title)','Falta og:title para compartir en redes','seo');
+  const blankSin=links.filter(a=>a.target==='_blank'&&!/(^|\s)noopener(\s|$)/.test(a.rel||''));
+  add(blankSin.length===0,'ok',`target="_blank" seguro (${blankSin.length})`,'Añade rel="noopener"','buenas-practicas');
+  const ids=[...doc.querySelectorAll('[id]')].map(e=>e.id); const dupIds=ids.filter((x,i)=>ids.indexOf(x)!==i);
+  add(dupIds.length===0,'ok','IDs únicos', dupIds.length?`Duplicados: ${[...new Set(dupIds)].join(', ')}`:'Sin duplicados','buenas-practicas');
+  add(has('meta[name="theme-color"]'),'ok','theme-color','','buenas-practicas');
+  const bloqueantes=[...doc.querySelectorAll('head script')].filter(s=>!s.defer&&!s.async&&s.type!=='module');
+  add(bloqueantes.length===0,'ok',`Scripts no bloqueantes en <head> (${bloqueantes.length})`, bloqueantes.length?'Usa defer/async: bloquean el LCP':'','rendimiento');
+  const cats={};
+  for(const c of checks){ cats[c.cat]=cats[c.cat]||{ok:0,total:0}; cats[c.cat].total++; if(c.ok)cats[c.cat].ok++; }
   const score=Math.round(checks.reduce((a,c)=>a+(c.level==='ok'?(c.ok?1:0.45):0),0)/checks.length*100);
-  return {date:new Date().toISOString(), score, checks, bytes:html.length};
+  return {date:new Date().toISOString(), score, checks, categories:cats, bytes:html.length};
 }
 function renderAudit(r){
   lastAudit=r;
@@ -169,6 +195,7 @@ function renderAudit(r){
     <div class="row"><span class="score-big" style="color:${color}">${r.score}<small style="font-size:1rem;color:var(--muted)">/100</small></span>
     <div><b>${r.score>=80?'🟢 Web sana':r.score>=50?'🟠 A mejorar':'🔴 Necesita atención'}</b><br><span class="hint">${r.checks.filter(c=>c.ok).length}/${r.checks.length} comprobaciones superadas · ${(r.bytes/1024).toFixed(1)} KB analizados</span></div></div>
     <div class="bar"><i style="width:${r.score}%"></i></div>
+    ${Object.entries(r.categories||{}).map(([n,c])=>`<p class="hint" style="margin:.2rem 0">${esc(n)}: <b>${Math.round(c.ok/c.total*100)}%</b> (${c.ok}/${c.total})</p><div class="bar" style="height:8px"><i style="width:${Math.round(c.ok/c.total*100)}%"></i></div>`).join('')}
     ${r.checks.map(c=>`<div class="check"><span class="ico">${c.ok?'✅':'⚠️'}</span><div><b>${esc(c.label)}</b>${c.detail?`<small>${esc(c.detail)}</small>`:''}</div></div>`).join('')}`;
   $('#audit-json').disabled=false; $('#audit-html').disabled=false;
   toast(`🔍 Auditoría lista: ${r.score}/100`);
@@ -214,26 +241,38 @@ async function handleImages(files){
 function renderImages(){
   const box=$('#img-list');
   if(!optimizedImgs.length){ box.innerHTML='<p class="hint">Sin imágenes todavía. 🖼️</p>'; return; }
+  const totIn=optimizedImgs.reduce((a,x)=>a+x.origSize,0), totOut=optimizedImgs.reduce((a,x)=>a+x.newSize,0);
   box.innerHTML=optimizedImgs.map((im,i)=>{
     const saving=Math.max(0,Math.round((1-im.newSize/im.origSize)*100));
     return `<div class="img-item"><img src="${im.url}" alt="Optimizada">
       <b>${esc(im.name)}</b><br><span class="sizes">${im.w}×${im.h} · ${fmtBytes(im.origSize)} → ${fmtBytes(im.newSize)} (−${saving}%)</span><br>
       <button class="btn small primary" data-dl-img="${i}">⬇️ Descargar</button></div>`;
-  }).join('');
+  }).join('')+`<p class="hint" style="grid-column:1/-1">📊 Total: ${fmtBytes(totIn)} → <b>${fmtBytes(totOut)}</b> (−${totIn?Math.round((1-totOut/totIn)*100):0}%) en ${optimizedImgs.length} imagen(es)</p>`;
 }
 $('#img-input').addEventListener('change', e=>handleImages([...e.target.files]));
 $('#img-width').addEventListener('input', e=>$('#img-w-val').textContent=e.target.value);
 $('#img-quality').addEventListener('input', e=>$('#img-q-val').textContent=e.target.value+'%');
+$('#img-download-all').addEventListener('click', async ()=>{
+  if(!optimizedImgs.length) return;
+  download('imagenes-optimizadas.zip', await zipBlobs(optimizedImgs.map(im=>({name:im.name,blob:im.blob}))));
+  toast('⬇️ ZIP de imágenes descargado');
+});
 $('#img-list').addEventListener('click', e=>{
   const b=e.target.closest('[data-dl-img]'); if(!b) return;
   const im=optimizedImgs[+b.dataset.dlImg]; download(im.name, im.blob);
 });
 
 /* ---------- 4 · PIPELINE ---------- */
-let pipeYAML='';
-const PIPE_STEPS=['📥 Checkout del código','🟢 Instalar Node.js 20','📦 npm ci / install','🔍 Auditoría Urukais KLick','🖼️ Optimizar imágenes (sharp)','🧪 Tests','🚀 Desplegar en GitHub Pages'];
+let pipeYAML=''; let pipeCronYAML=''; let pipeSteps=[];
 function generatePipeline(){
   const repo=$('#pipe-repo').value.trim()||'mi-web', branch=$('#pipe-branch').value.trim()||'main', dir=$('#pipe-dir').value.trim()||'.';
+  const nodeV=$('#pipe-node')?.value||'20';
+  const doAudit=$('#pipe-audit')?.checked!==false, doOpt=$('#pipe-opt')?.checked!==false, doCron=$('#pipe-cron')?.checked===true;
+  pipeSteps=['📥 Checkout del código',`🟢 Instalar Node.js ${nodeV}`,'📦 npm ci / install'];
+  if(doAudit) pipeSteps.push('🔍 Auditoría Urukais KLick (presupuesto CWV)');
+  if(doOpt) pipeSteps.push('🖼️ Optimizar imágenes AVIF/WebP (sharp)');
+  pipeSteps.push('🧪 Tests','🚀 Desplegar en GitHub Pages');
+  if(doCron) pipeSteps.push('📡 Monitor programado cada hora (cron)');
   pipeYAML=`name: Deploy ${repo} a GitHub Pages
 on:
   push:
@@ -253,20 +292,41 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: '20' }
-      - run: npm install
-      - run: node scripts/audit.js ${dir} --out informe
-      - run: node scripts/optimize-images.js assets/img dist/img
+        with: { node-version: '${nodeV}' }
+      - run: npm install${doAudit?`
+      - run: node scripts/audit.js ${dir} --out informe`:''}${doOpt?`
+      - run: node scripts/optimize-images.js assets/img dist/img`:''}
       - run: npm test --if-present
       - uses: actions/upload-pages-artifact@v3
         with: { path: '${dir}' }
       - uses: actions/deploy-pages@v4`;
-  $('#pipe-steps').innerHTML=PIPE_STEPS.map(s=>`<li>${esc(s)}</li>`).join('');
-  $('#pipe-yaml').textContent=pipeYAML;
+  pipeCronYAML=doCron?`name: Monitor 24/7 (${repo})
+on:
+  schedule: [{ cron: '0 * * * *' }]
+  workflow_dispatch:
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '${nodeV}' }
+      - run: node scripts/monitor.js sites/sites.json
+        env:
+          SLACK_WEBHOOK_URL: \${{ secrets.SLACK_WEBHOOK_URL }}`:'';
+  $('#pipe-steps').innerHTML=pipeSteps.map(s=>`<li>${esc(s)}</li>`).join('');
+  $('#pipe-yaml').textContent=pipeYAML+(pipeCronYAML?`\n\n# ===== monitor.yml (segundo archivo) =====\n`+pipeCronYAML:'');
   $('#pipe-sim').disabled=false; $('#pipe-download').disabled=false;
 }
 $('#pipe-form').addEventListener('submit', e=>{e.preventDefault();generatePipeline();toast('🚀 Pipeline generado');});
-$('#pipe-download').addEventListener('click', ()=>download('deploy.yml',pipeYAML));
+$('#pipe-download').addEventListener('click', async ()=>{
+  if(pipeCronYAML){
+    download('pipeline.zip', makeZip([
+      {name:'.github/workflows/deploy.yml',content:pipeYAML},
+      {name:'.github/workflows/monitor.yml',content:pipeCronYAML},
+    ]));
+  } else download('deploy.yml',pipeYAML);
+});
 $('#pipe-sim').addEventListener('click', async ()=>{
   const lis=$$('#pipe-steps li'); lis.forEach(l=>l.className='');
   for(const li of lis){
@@ -288,7 +348,8 @@ function buildComponent(){
     boton:`<button class="${cls}">{{t}}</button>`,
     hero:`<section class="${cls}"><h2>{{t}}</h2><p>{{x}}</p><a href="#">Empezar 🚀</a></section>`,
     formulario:`<form class="${cls}" onsubmit="return false"><h3>{{t}}</h3><input placeholder="Tu nombre" aria-label="Nombre"><input type="email" placeholder="tu@email.com" aria-label="Email"><button>Enviar</button></form>`,
-    navbar:`<nav class="${cls}"><strong>⚡ {{t}}</strong><span><a href="#">Inicio</a> <a href="#">Proyectos</a> <a href="#">Contacto</a></span></nav>`
+    navbar:`<nav class="${cls}"><strong>⚡ {{t}}</strong><span><a href="#">Inicio</a> <a href="#">Proyectos</a> <a href="#">Contacto</a></span></nav>`,
+    faq:`<div class="${cls}"><h3>{{t}}</h3><details><summary>{{x}}</summary><p>Respuesta de ejemplo. Edita este texto con tu información.</p></details><details><summary>¿Cómo se usa?</summary><p>Pega el HTML, el CSS y el JS en tu proyecto. Sin dependencias.</p></details></div>`
   };
   compFiles.html=bodies[type].replaceAll('{{t}}',esc(title)).replaceAll('{{x}}',esc(text));
   compFiles.css=`.${cls}{font-family:system-ui,sans-serif;background:linear-gradient(135deg,#0d0a2e,#141034);color:#e8e6ff;border:1px solid #22d3ee;border-radius:16px;padding:1.2rem;box-shadow:0 0 18px rgba(34,211,238,.25)}
@@ -322,7 +383,7 @@ buildComponent();
 
 /* ---------- 6 · MARKDOWN → HTML ---------- */
 function mdToHtml(md){
-  const lines=md.split('\n'); let html='',inList=false,inCode=false,codeBuf=[];
+  const lines=md.split('\n'); let html='',inList=false,inCode=false,inTable=false,tableHead=false,codeBuf=[];
   const inline=s=>esc(s)
     .replace(/!\[([^\]]*)\]\(([^)]+)\)/g,'<img alt="$1" src="$2" style="max-width:100%;border-radius:12px">')
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
@@ -336,7 +397,15 @@ function mdToHtml(md){
       continue;
     }
     if(inCode){ codeBuf.push(line); continue; }
-    if(/^\s*[-*+] /.test(line)){ if(!inList){html+='<ul>';inList=true;} html+='<li>'+inline(line.replace(/^\s*[-*+] /,''))+'</li>'; continue; }
+    if(/^\s*\|/.test(line)&&/\|\s*$/.test(line.trim())){
+      const cells=line.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim());
+      if(cells.every(c=>/^:?-{2,}:?$/.test(c))) continue;
+      if(!inTable){html+='<table>';inTable=true;}
+      const tag=tableHead?'td':'th';
+      html+='<tr>'+cells.map(c=>`<${tag}>`+inline(c)+`</${tag}>`).join('')+'</tr>'; tableHead=true; continue;
+    }
+    if(inTable){html+='</table>';inTable=false;tableHead=false;}
+    if(/^\s*[-*+] /.test(line)){ if(!inList){html+='<ul>';inList=true;} const item=line.replace(/^\s*[-*+] /,''); const task=item.match(/^\[( |x|X)\]\s+(.*)$/); html+='<li>'+(task?`<input type="checkbox" disabled ${/x/i.test(task[1])?'checked':''}> `+inline(task[2]):inline(item))+'</li>'; continue; }
     if(inList){ html+='</ul>'; inList=false; }
     if(/^### /.test(line)) html+='<h3>'+inline(line.slice(4))+'</h3>';
     else if(/^## /.test(line)) html+='<h2>'+inline(line.slice(3))+'</h2>';
@@ -345,6 +414,7 @@ function mdToHtml(md){
     else if(/^---+$/.test(line.trim())) html+='<hr>';
     else if(line.trim()) html+='<p>'+inline(line)+'</p>';
   }
+  if(inTable) html+='</table>';
   if(inList) html+='</ul>';
   if(inCode) html+='<pre>'+esc(codeBuf.join('\n'))+'</pre>';
   return html;
@@ -401,9 +471,13 @@ function renderSites(){
     const last=s.history[s.history.length-1];
     const dot=!last?'unknown':last.ok?'ok':last.cors?'unknown':'bad';
     const label=!last?'Sin comprobar':last.ok?`✅ Online · ${last.ms} ms`:last.cors?'⚠️ Sin acceso CORS (usa la versión Node)':'🔴 No responde';
+    const total=s.history.length, oks=s.history.filter(h=>h.ok).length;
+    const uptimeTxt=total?Math.round(oks/total*100)+'%':'—';
+    const pts=s.history.filter(h=>h.ok).map(h=>h.ms);
+    const spark=pts.length>1?(()=>{const max=Math.max(...pts,1);const step=100/(pts.length-1);return `<svg class="spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="#22d3ee" stroke-width="2" points="${pts.map((v,i)=>`${(i*step).toFixed(1)},${(26-(v/max)*22).toFixed(1)}`).join(' ')}"/></svg>`;})():'';
     return `<div class="mon-item"><div class="top"><b><span class="dot ${dot}"></span>${esc(s.name)}</b>
       <span><button class="btn small" data-check="${s.id}">🔄 Comprobar</button> <button class="btn small ghost" data-del="${s.id}">🗑️</button></span></div>
-      <span>${esc(label)}</span><small>${esc(s.url)}${last?` · última comprobación: ${new Date(last.at).toLocaleString('es-ES')}`:''} · ${s.history.length} comprobación(es)</small></div>`;
+      <span>${esc(label)} · ⏱️ uptime <b>${uptimeTxt}</b></span>${spark}<small>${esc(s.url)}${last?` · última comprobación: ${new Date(last.at).toLocaleString('es-ES')}`:''} · ${s.history.length} comprobación(es)</small></div>`;
   }).join('');
 }
 async function checkSite(site){
@@ -440,6 +514,11 @@ $('#mon-list').addEventListener('click', async e=>{
   if(d){ sites=sites.filter(x=>x.id!=d.dataset.del); saveSites(); renderSites(); toast('🗑️ Sitio eliminado'); }
 });
 $('#mon-export').addEventListener('click', ()=>download('monitor-historial.json',JSON.stringify(sites,null,2),'application/json'));
+let monTimer=null;
+$('#mon-auto')?.addEventListener('change', e=>{
+  if(e.target.checked){ monTimer=setInterval(async ()=>{ for(const s of sites) await checkSite(s); },30000); toast('📡 Auto-comprobación cada 30s'); }
+  else { clearInterval(monTimer); toast('📡 Auto-comprobación desactivada'); }
+});
 renderSites();
 
 /* ---------- 8 · INFORME PARA CLIENTES ---------- */
@@ -453,9 +532,16 @@ $('#rep-form').addEventListener('submit', e=>{
   const m=[['Rendimiento',$('#rep-perf').value],['Accesibilidad',$('#rep-a11y').value],['SEO',$('#rep-seo').value],['Buenas prácticas',$('#rep-bp').value]];
   const avg=Math.round(m.reduce((a,x)=>a+ +x[1],0)/4);
   const bars=m.map(([n,v])=>`<p><b>${n}:</b> ${v}/100</p><div class="rbar"><i style="width:${v}%"></i></div>`).join('');
+  const recs=[];
+  if(+$('#rep-perf').value<70) recs.push('Rendimiento: convierte imágenes a AVIF/WebP con srcset, pon width/height (CLS) y el hero con fetchpriority="high" (LCP ≤ 2,5s).');
+  if(+$('#rep-perf').value<70) recs.push('Reduce el JS total a <200KB comprimidos y usa defer/code-splitting (INP ≤ 200ms).');
+  if(+$('#rep-a11y').value<70) recs.push('Accesibilidad: alt en imágenes, un único <h1> y etiquetas en todos los formularios.');
+  if(+$('#rep-seo').value<70) recs.push('SEO: title, meta description, canonical y Open Graph en todas las páginas.');
+  if(!recs.length) recs.push('Sin puntos débiles: mantén el presupuesto de rendimiento y vigila con el monitor tras cada despliegue.');
   const body=`<h2>📊 Informe de proyecto web</h2>
     <p><b>Cliente:</b> ${esc(client)}<br><b>Proyecto:</b> ${esc(project)}<br><b>Fecha:</b> ${esc(date)}</p>
     <p style="font-size:2.2rem;font-weight:900">Nota media: ${avg}/100</p>${bars}
+    <h3>✅ Recomendaciones automáticas (Core Web Vitals 2026)</h3><ul>${recs.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>
     <h3>Notas y siguientes pasos</h3><p>${esc($('#rep-notes').value).replaceAll('\n','<br>')}</p>
     <p><small>Informe generado con Urukais KLick · Manuel Casimiro Carrasco</small></p>`;
   $('#rep-preview').innerHTML=body;

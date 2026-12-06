@@ -177,6 +177,13 @@ node scripts/monitor.js sites/sites.json
 node scripts/report.js informe/informe.json informe-cliente.html
 ```
 
+## 7. 📡 Novedades 2026 (investigación aplicada)
+
+- **Core Web Vitals:** LCP ≤ 2,5s, INP ≤ 200ms, CLS ≤ 0,1 — el auditor web y `scripts/audit.js` los vigilan por categoría.
+- **Imágenes:** AVIF como formato principal (≈95% de navegadores en 2026) y WebP de respaldo; variantes responsive y `width/height` siempre (protege el CLS). Lazy solo bajo el fold; el hero con `fetchpriority="high"`.
+- **Presupuesto JS:** <200KB comprimidos — las webs ligeras aprueban las CWV el 87% de las veces.
+- **Pipeline:** `concurrency` con `cancel-in-progress: false` y página `404.html` en el despliegue a GitHub Pages; monitor opcional con cron horario.
+
 ## 6. Limitaciones conocidas
 
 - **Auditor:** heurísticas básicas; no sustituye a Lighthouse ni a una auditoría completa de accesibilidad.

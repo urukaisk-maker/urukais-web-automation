@@ -33,6 +33,17 @@ npm install
 | 7 | Monitor de sitios | `node scripts/monitor.js sites/sites.json` | `scripts/monitor.js` | Probado |
 | 8 | Informes para clientes | `node scripts/report.js informe.json informe-cliente.html` | `scripts/report.js` | Probado |
 
+## 📡 Investigación 2026 aplicada
+
+Tras investigar el estado del rendimiento web en 2026, los módulos se alinean con las **Core Web Vitals** (LCP ≤ 2,5s · INP ≤ 200ms · CLS ≤ 0,1):
+
+- **Auditor v2026:** categorías accesibilidad/rendimiento/seo/buenas-prácticas con checks de CLS (width/height), formatos AVIF/WebP, lazy bajo el fold (nunca en el hero), scripts bloqueantes, canonical/Open Graph, `rel="noopener"` e IDs duplicados.
+- **Optimizador:** AVIF principal + WebP de respaldo en 480/800/1200px, con `optimization-report.json` de pesos por variante.
+- **Scaffold:** genera también `.github/workflows/deploy.yml` (con `concurrency: cancel-in-progress: false`), `404.html` y `manifest.webmanifest`, más checklist CWV en su README.
+- **Pipeline web:** selector de versión de Node, pasos opcionales de auditoría/optimización y monitor 24/7 con cron horario.
+- **Monitor:** historial persistente (`monitor-history.json`) y cálculo de **uptime** por sitio.
+- **Informes:** recomendaciones automáticas según los hallazgos (CLS/LCP/INP, accesibilidad, SEO).
+
 ## 🌐 Modo web (anime-futurista)
 
 La portada `index.html` es una app web con los 8 módulos funcionando en el navegador (sin subir datos a ningún servidor):

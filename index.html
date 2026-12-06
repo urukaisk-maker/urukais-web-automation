@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>⚡ Urukais KLick — Automatización Web Anime-Futurista</title>
 <meta name="description" content="Herramientas de automatización para desarrollo web profesional: crear, auditar, optimizar, desplegar, vigilar e informar a clientes.">
+<meta name="theme-color" content="#07051a">
+<meta property="og:title" content="Urukais KLick — Automatización web">
+<meta property="og:description" content="Crear, auditar, optimizar, desplegar, vigilar e informar a clientes. Todo en tu navegador.">
+<meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -47,7 +51,7 @@
       </div>
     </div>
     <div class="hero-img">
-      <img src="assets/img/hero-anime-futuro.jpg" alt="Desarrolladora anime en un espacio de trabajo holográfico del futuro">
+      <img src="assets/img/hero-anime-futuro.jpg" width="1376" height="768" fetchpriority="high" decoding="async" alt="Desarrolladora anime en un espacio de trabajo holográfico del futuro">
       <div class="hud hud1">⚡ SCAFFOLD <span>LISTO</span></div>
       <div class="hud hud2">📈 AUDIT <span>98/100</span></div>
       <div class="hud hud3">🤖 BOT <span>ONLINE</span></div>
@@ -66,8 +70,30 @@
     <button class="card" data-goto="report"><span class="card-ico">📊</span><h3>8 · Informes para clientes</h3><p>Convierte la auditoría en un informe profesional descargable para tu cliente.</p><span class="tag warn">Nuevo</span></button>
   </div>
 
+  <div class="cwv">
+    <img src="assets/img/panel-cwv.jpg" width="1408" height="768" loading="lazy" decoding="async" alt="Panel holográfico de métricas de rendimiento web">
+    <div class="cwv-text">
+      <h3>📡 Investigación 2026 aplicada a este proyecto</h3>
+      <p>Los 8 módulos se alinean con lo que mide Google hoy:</p>
+      <ul class="cwv-list">
+        <li>🎯 <b>LCP ≤ 2,5s</b> · <b>INP ≤ 200ms</b> · <b>CLS ≤ 0,1</b> — el auditor los vigila por categoría.</li>
+        <li>🖼️ <b>AVIF primero, WebP de respaldo</b> (soportado por ~95% de navegadores en 2026) y variantes responsive 480/800/1200.</li>
+        <li>📐 <b>width/height siempre</b> en imágenes y <b>lazy solo bajo el fold</b> — el hero carga eager con <code>fetchpriority="high"</code>.</li>
+        <li>🪶 <b>JS &lt; 200KB comprimido</b>: las webs ligeras aprueban las Core Web Vitals el 87% de las veces.</li>
+        <li>🚀 <b>Lighthouse CI en el pipeline</b>: cada push se audita antes de publicar en Pages.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 class="section-title">❓ Preguntas frecuentes</h2>
+  <div class="faq glass">
+    <details><summary>¿Necesito servidor para usarlo?</summary><p>No. La web funciona 100% en tu navegador y por terminal con Node.js 18+. Tus archivos nunca salen de tu ordenador.</p></details>
+    <details><summary>¿Por qué el auditor da avisos de CLS/LCP?</summary><p>Son las métricas Core Web Vitals de Google: CLS mide saltos de layout (imágenes sin tamaño) y LCP la carga del elemento principal (el hero). El módulo 2 te dice exactamente qué corregir.</p></details>
+    <details><summary>¿Cómo se despliega en GitHub Pages?</summary><p>Fusiona la rama a <code>main</code>, activa <i>Settings → Pages → Source → GitHub Actions</i> y haz push: el workflow <code>deploy.yml</code> audita y publica solo.</p></details>
+  </div>
+
   <div class="banner">
-    <img src="assets/img/ciudad-futura.jpg" alt="Ciudad futurista anime de noche con neones">
+    <img src="assets/img/ciudad-futura.jpg" width="1408" height="768" loading="lazy" decoding="async" alt="Ciudad futurista anime de noche con neones">
     <div class="banner-text">
       <h3>🌆 Bienvenido a Neo-Barcelona 2080</h3>
       <p>Todo funciona <b>100% en tu navegador</b>: ningún archivo sale de tu ordenador. Tus datos del monitor se guardan solo en <code>localStorage</code>. ¿Prefieres terminal? En la carpeta <code>scripts/</code> tienes la versión Node.js de cada módulo.</p>
@@ -76,7 +102,7 @@
   </div>
 
   <div class="mascot-row">
-    <img src="assets/img/robot-asistente.jpg" alt="Robot asistente anime">
+    <img src="assets/img/robot-asistente.jpg" width="1408" height="768" loading="lazy" decoding="async" alt="Robot asistente anime">
     <div>
       <h3>🤖 KLICK-BOT dice:</h3>
       <p id="bot-msg">«¡Hola, creador! Elige un módulo arriba y empecemos a construir el futuro. ⚡»</p>
@@ -135,6 +161,8 @@
       <label>Formato<select id="img-format"><option value="image/webp">WebP</option><option value="image/jpeg">JPEG</option><option value="image/png">PNG</option></select></label>
     </div>
     <div id="img-list" class="img-list"><p class="hint">Sin imágenes todavía. 🖼️</p></div>
+    <button class="btn primary" id="img-download-all" type="button">⬇️ Descargar todo (.zip)</button>
+    <span class="hint">Consejo 2026: AVIF como principal y WebP de respaldo, en 480/800/1200px.</span>
   </div>
 </section>
 
@@ -147,6 +175,10 @@
       <label>Nombre del repositorio<input id="pipe-repo" value="mi-web"></label>
       <label>Rama de publicación<input id="pipe-branch" value="main"></label>
       <label>Carpeta a publicar<input id="pipe-dir" value="."></label>
+      <label>Versión de Node<select id="pipe-node"><option>18</option><option selected>20</option><option>22</option></select></label>
+      <label class="checkline"><input type="checkbox" id="pipe-audit" checked> 🔍 Paso de auditoría CWV</label>
+      <label class="checkline"><input type="checkbox" id="pipe-opt" checked> 🖼️ Optimizar imágenes (sharp)</label>
+      <label class="checkline"><input type="checkbox" id="pipe-cron"> 📡 Monitor 24/7 programado (cron cada hora)</label>
       <button class="btn primary" type="submit">⚡ Generar pipeline</button>
       <button class="btn" type="button" id="pipe-sim" disabled>▶ Simular despliegue</button>
       <button class="btn" type="button" id="pipe-download" disabled>⬇️ Descargar deploy.yml</button>
@@ -164,7 +196,7 @@
   <div class="grid2">
     <form id="comp-form" class="glass">
       <label>Nombre (PascalCase)<input id="comp-name" value="TarjetaProducto" pattern="[A-Z][A-Za-z0-9]*" required></label>
-      <label>Tipo<select id="comp-type"><option value="tarjeta">Tarjeta</option><option value="boton">Botón</option><option value="hero">Hero</option><option value="formulario">Formulario</option><option value="navbar">Navbar</option></select></label>
+      <label>Tipo<select id="comp-type"><option value="tarjeta">Tarjeta</option><option value="boton">Botón</option><option value="hero">Hero</option><option value="formulario">Formulario</option><option value="navbar">Navbar</option><option value="faq">FAQ (acordeón)</option></select></label>
       <label>Título<input id="comp-title" value="Producto del futuro"></label>
       <label>Texto<input id="comp-text" value="Un producto increíble, rápido y con mucho neón."></label>
       <button class="btn primary" type="submit">⚡ Generar componente</button>
@@ -208,6 +240,7 @@
       <label>Webhook de Slack (opcional)<input id="mon-slack" type="url" placeholder="https://hooks.slack.com/…"></label>
       <button class="btn primary" type="submit">📡 Añadir y comprobar</button>
       <button class="btn" type="button" id="mon-checkall">🔄 Comprobar todos</button>
+      <label class="checkline"><input type="checkbox" id="mon-auto"> ⏱️ Auto-comprobar cada 30s (uptime + gráfica)</label>
       <button class="btn ghost" type="button" id="mon-export">⬇️ Exportar historial JSON</button>
       <p class="hint">⚠️ Algunos sitios bloquean la comprobación desde el navegador (CORS). En ese caso verás «Sin acceso CORS»: usa la versión Node (<code>node scripts/monitor.js sites/sites.json</code>) para la vigilancia real 24/7.</p>
     </form>

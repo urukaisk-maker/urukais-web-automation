@@ -62,9 +62,67 @@ insert_final_newline = true
 .env
 dist/
 `,
+  '.github/workflows/deploy.yml': `name: Calidad y despliegue
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  calidad:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node ../scripts/audit.js . --out informe
+  publicar:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: calidad
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: \${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: '.' }
+      - id: despliegue
+        uses: actions/deploy-pages@v4
+`,
+  '404.html': `<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><title>Página no encontrada — ${name}</title></head>
+<body style="font-family:system-ui;text-align:center;padding:4rem">
+<h1>🛸 404 — perdido en el espacio</h1><p>Esta página no existe.</p><a href="index.html">Volver al inicio</a>
+</body></html>
+`,
+  'manifest.webmanifest': `{
+  "name": "${name}",
+  "short_name": "${name}",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#07051a",
+  "theme_color": "#22d3ee"
+}
+`,
   'README.md': `# ${name}
 
 ${titles[type]} generada con Urukais KLick.
+
+## Checklist Core Web Vitals 2026
+- [ ] Hero en AVIF/WebP, sin loading="lazy", con fetchpriority="high" (LCP ≤ 2,5s)
+- [ ] width/height en todas las imágenes (CLS ≤ 0,1)
+- [ ] JS total < 200KB comprimido, scripts con defer (INP ≤ 200ms)
+- [ ] Imágenes bajo el fold con loading="lazy" y srcset responsive
+
+## Despliegue
+Push a main con el workflow de arriba + Settings → Pages → Source → GitHub Actions.
 `,
 };
 

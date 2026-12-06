@@ -48,6 +48,18 @@ if (Array.isArray(data.results)) {
   process.exit(1);
 }
 
+const recommendations = [];
+if (data.summary) {
+  if (data.summary.rendimiento > 0) recommendations.push('Rendimiento: convierte imágenes a AVIF/WebP con srcset, pon width/height (CLS) y lazy solo bajo el fold; el hero con fetchpriority="high" (LCP ≤ 2,5s).');
+  if (data.summary.accesibilidad > 0) recommendations.push('Accesibilidad: revisa alt en imágenes, un único <h1> y etiquetas en formularios.');
+  if (data.summary.seo > 0) recommendations.push('SEO: añade title, meta description, canonical y Open Graph.');
+  if (data.summary['buenas-practicas'] > 0) recommendations.push('Buenas prácticas: rel="noopener" en target=_blank, favicon y theme-color.');
+}
+if (data.scores) {
+  for (const [k, v] of Object.entries(data.scores)) if (v < 70) recommendations.push(`${k} está en ${v}/100: priorízalo en la siguiente iteración (objetivo ≥ 90).`);
+}
+if (!recommendations.length) recommendations.push('Sin hallazgos: mantén el presupuesto de rendimiento (<200KB de JS) y vigila con el monitor en cada despliegue.');
+
 const html = `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -62,6 +74,8 @@ const html = `<!DOCTYPE html>
 <table><tr><th></th><th>Comprobación</th><th>Categoría / detalle</th></tr>
 ${rows}
 </table>
+<h2>✅ Recomendaciones automáticas (Core Web Vitals 2026)</h2>
+<ul>${recommendations.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
 ${notes ? `<h2>Notas</h2><p>${esc(notes)}</p>` : ''}
 <p><small>Generado con Urukais KLick · Manuel Casimiro Carrasco</small></p>
 </body>

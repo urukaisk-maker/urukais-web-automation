@@ -20,6 +20,7 @@ async function run() {
   fs.mkdirSync(output, { recursive: true });
   const files = fs.readdirSync(input).filter((f) => /\.(jpe?g|png)$/i.test(f));
   let count = 0;
+  const report = [];
 
   for (const file of files) {
     const base = path.parse(file).name;
@@ -30,10 +31,13 @@ async function run() {
         const dest = path.join(output, `${base}-${w}.${fmt}`);
         await sharp(src).resize({ width: w, withoutEnlargement: true })[fmt]({ quality: 75 }).toFile(dest);
         count++;
+        report.push({ file, variant: `${base}-${w}.${fmt}`, bytes: fs.statSync(dest).size });
       }
     }
   }
-  console.log(`✔ ${count} imagen(es) generadas en ${output}`);
+  fs.writeFileSync(path.join(output, 'optimization-report.json'), JSON.stringify(report, null, 2));
+  const total = report.reduce((a, r) => a + r.bytes, 0);
+  console.log(`✔ ${count} imagen(es) generadas en ${output} (${(total / 1024).toFixed(0)} KB en total) → optimization-report.json`);
 }
 
 run();
