@@ -68,8 +68,10 @@ La portada `index.html` es una app web con los 8 módulos funcionando en el nave
 ![Ciudad futurista anime: la web de Urukais KLick en el navegador](assets/img/ciudad-futura.jpg)
 
 ```bash
-npm start          # http://localhost:3000
-# o, sin descargar nada:
+# Arrancar la web (http://localhost:3000):
+npm start
+
+# O sin descargar nada:
 python3 -m http.server 3000 --bind 0.0.0.0
 ```
 
@@ -122,12 +124,24 @@ node scripts/monitor.js sites/sites.json --watch=60      # continuo (sin --watch
 node scripts/report.js informe.json informe-cliente.html monitor-history.json
 ```
 
+## 🧪 Pruebas
+
+Batería completa sin dependencias extra (crea sus propias muestras, servidores locales y archivos temporales):
+
+```bash
+npm install
+npm test
+```
+
+Cubre: scaffold (4 tipos, `--dry-run`, `--docker`, `--git`), componentes, auditor (muestras con fallos CWV/accesibilidad, página limpia 100/100, `--fail-under`, `--lighthouse`), optimizador (variantes e informe de pesos), Markdown (front matter e índice), monitor (200/500/caído, webhook y correo simulado) e informes cruzados.
+
 ## Limitaciones conocidas
 
 - **Auditor:** las comprobaciones son heurísticas y básicas. No sustituyen a Lighthouse ni a una auditoría completa de accesibilidad.
 - **Optimizador:** requiere `npm install` antes de ejecutarse.
 - **Monitor:** alertas por Slack (`SLACK_WEBHOOK_URL`), webhook genérico (`WEBHOOK_URL`) o correo (`MONITOR_EMAIL`, vía `sendmail`/`mail` si están instalados; si no, quedan en `alertas-email.log`). El uptime 24/7 real lo da el cron de GitHub Actions, no la pestaña del navegador.
-- **Pipeline:** la publicación en GitHub Pages requiere activar *Settings → Pages → Source → GitHub Actions*.
+- **Pipeline:** la publicación en GitHub Pages requiere activar *Settings → Pages → Source → GitHub Actions* (ya activado en este repo). El workflow `monitor.yml` comprueba los sitios cada hora vía cron; prueba inmediata en *Actions → Monitor horario → Run workflow*.
+- **Verificación tras fusionar a `main`:** job `publicar` en verde, URL pública de Pages accesible y primera ejecución del cron (ver `CHANGELOG.md`).
 
 ---
 

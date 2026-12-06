@@ -4,7 +4,9 @@
   "description": "⚡ Urukais KLick — Automatización web anime-futurista: crear, auditar, optimizar, desplegar, vigilar e informar a clientes",
   "private": true,
   "license": "UNLICENSED",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "npx --yes serve . -l 3000",
     "scaffold": "node scripts/scaffold.js",
@@ -13,7 +15,8 @@
     "component": "node scripts/component.js",
     "content": "node scripts/md-to-html.js",
     "monitor": "node scripts/monitor.js sites/sites.json",
-    "report": "node scripts/report.js"
+    "report": "node scripts/report.js",
+    "test": "node test/run-tests.js"
   },
   "dependencies": {
     "sharp": "^0.33.0"

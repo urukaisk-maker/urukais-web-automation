@@ -32,10 +32,6 @@ function checkPage(html) {
   });
   const h1Count = (html.match(/<h1\b/gi) || []).length;
   if (h1Count !== 1) add('accesibilidad', `Se esperaba 1 <h1> y hay ${h1Count}.`);
-  const inputs = html.match(/<input\b[^>]*>/gi) || [];
-  inputs.forEach((input) => {
-    if (!/\baria-label=/i.test(input) && !/\bid=/i.test(input)) add('accesibilidad', `Input sin label ni aria-label: ${input.slice(0, 60)}`);
-  });
 
   // --- SEO ---
   if (!/<title>[^<]+<\/title>/i.test(html)) add('seo', 'Falta el <title>.');
@@ -75,6 +71,79 @@ function checkPage(html) {
   if (dup.length) add('buenas-practicas', `IDs duplicados: ${[...new Set(dup)].join(', ')}`);
   if (!/<link\s+[^>]*rel=["']icon["']/i.test(html)) add('buenas-practicas', 'Falta el favicon (link rel="icon").');
   if (!/<meta\s+name=["']theme-color["']/i.test(html)) add('buenas-practicas', 'Falta theme-color (color de la barra del navegador móvil).');
+
+  // --- LCP: elemento principal tardío/oculto, hero con lazy/prioridad baja, fuentes ---
+  const heroImg = imgs.find((i) => /fetchpriority=["']high["']/i.test(i)) || imgs[0] || '';
+  if (heroImg && /loading=["']lazy["']/i.test(heroImg)) add('rendimiento', 'La imagen principal (hero) lleva loading="lazy": debe cargar eager (daña el LCP).');
+  if (heroImg && /fetchpriority=["']low["']/i.test(heroImg)) add('rendimiento', 'La imagen principal lleva fetchpriority="low": usa "high" en el hero.');
+  if (/(<h1[^>]*style="[^"]*opacity:\s*0|<header[^>]*style="[^"]*opacity:\s*0)/i.test(html)) add('rendimiento', 'Elemento principal con opacity:0 (animado/oculto al inicio): puede retrasar el LCP.');
+  const fontLinks = [...html.matchAll(/<link[^>]*href=["']([^"']*fonts[^"']*)["'][^>]*>/gi)].map((m) => m[0]);
+  const fontOrigins = [...new Set(fontLinks.map((l) => (l.match(/href=["']https?:\/\/([^/\"']+)/i) || [])[1]).filter(Boolean))];
+  fontOrigins.forEach((origin) => {
+    if (!new RegExp(`rel=["']preconnect["'][^>]*href=["']https?://${origin.replace(/\./g, '\\.')}`, 'i').test(html)) add('rendimiento', `Fuente externa sin preconnect a ${origin}: riesgo de bloqueo tipográfico (LCP).`);
+  });
+  if (/@font-face/i.test(html) && !/font-display\s*:/i.test(html)) add('rendimiento', '@font-face sin font-display (swap/optional): puede causar saltos de texto (CLS).');
+
+  // --- INP: manejadores pesados, clicables no accesibles, DOM masivo ---
+  (html.match(/<[^>]+\son\w+\s*=\s*["'][^"']*(while\s*\(|for\s*\()/gi) || []).forEach((h) => add('rendimiento', `Manejador de evento pesado (bucle síncrono): ${h.slice(0, 60)}`));
+  (html.match(/<script[^>]*>([\s\S]*?)<\/script>/gi) || []).forEach((block) => {
+    if (/innerHTML\s*\+=/.test(block) && /\b(for|while)\s*\(/.test(block)) add('rendimiento', 'Actualización masiva del DOM (innerHTML en bucle): posible cuello de botella INP.');
+  });
+
+  // --- CLS: vídeo/iframe sin dimensiones, banner superior dinámico ---
+  (html.match(/<(video|iframe)\b[^>]*>/gi) || []).forEach((el) => {
+    if (!/\bwidth=/i.test(el) || !/\bheight=/i.test(el)) add('rendimiento', `Multimedia sin width/height (riesgo CLS): ${el.slice(0, 60)}`);
+  });
+  const firstBodyChild = html.match(/<body[^>]*>\s*<([a-z0-9]+)([^>]*)>/i);
+  if (firstBodyChild && /^(div|section|aside)$/i.test(firstBodyChild[1])) {
+    const attrs = firstBodyChild[2] || '';
+    if (/(cookie|banner|aviso|promo)/i.test(attrs) || /position:\s*(fixed|sticky)/i.test(attrs)) add('rendimiento', 'Bloque superior dinámico (banner/aviso) que puede empujar el contenido: riesgo de CLS.');
+  }
+
+  // --- Accesibilidad: jerarquía, landmarks, teclado, foco ---
+  const headingLevels = [...html.matchAll(/<h([1-6])\b/gi)].map((m) => Number(m[1]));
+  for (let i = 1; i < headingLevels.length; i++) {
+    if (headingLevels[i] > headingLevels[i - 1] + 1) { add('accesibilidad', `Salto de encabezados: h${headingLevels[i - 1]} → h${headingLevels[i]} sin nivel intermedio.`); break; }
+  }
+  if (!/<main\b/i.test(html)) add('accesibilidad', 'Falta la región principal <main>.');
+  if (!/<nav\b/i.test(html)) add('accesibilidad', 'Falta la navegación <nav>.');
+  if (!/<footer\b/i.test(html)) add('accesibilidad', 'Falta el <footer>.');
+  if ((html.match(/<main\b/gi) || []).length > 1) add('accesibilidad', 'Varios <main>: debe haber uno solo (o etiquetados con aria-label).');
+  (html.match(/<(div|span)\b[^>]*>/gi) || []).forEach((el) => {
+    if (/\son(click|keydown|keyup|mousedown)\s*=/i.test(el) && !/role=["']button["']/i.test(el) && !/tabindex=["']0["']/i.test(el)) add('accesibilidad', `Elemento clicable no accesible por teclado (sin role/tabindex): ${el.slice(0, 60)}`);
+  });
+  (html.match(/tabindex=["'](\d+)["']/gi) || []).forEach((tb) => {
+    if (Number(tb.match(/\d+/)[0]) > 0) add('accesibilidad', `tabindex positivo (${tb}): altera el orden natural de tabulación.`);
+  });
+  if (/outline:\s*(none|0)\b/i.test(html) && !/:focus-visible/i.test(html)) add('accesibilidad', 'outline:none sin alternativa :focus-visible: el foco de teclado queda invisible.');
+  if (!/(href=["']#main|href=["']#contenido|class=["'][^"']*skip)/i.test(html)) add('accesibilidad', 'Sin enlace de salto al contenido principal (skip link).');
+
+  // --- Accesibilidad: alt redundante, formularios huérfanos, ARIA, contraste ---
+  imgs.forEach((img) => {
+    const alt = (img.match(/\balt=["']([^"']*)["']/i) || [])[1];
+    if (alt !== undefined && /^(image|imagen|foto|picture|img)\b/i.test(alt.trim())) add('accesibilidad', `Texto alternativo redundante ("${alt}"): descríbelo o usa alt="" si es decorativo.`);
+  });
+  const labelFors = new Set([...html.matchAll(/<label[^>]*\bfor=["']([^"']+)["']/gi)].map((m) => m[1]));
+  (html.match(/<(input|select|textarea)\b[^>]*>/gi) || []).forEach((field) => {
+    if (/type=["']hidden["']/i.test(field)) return;
+    const id = (field.match(/\bid=["']([^"']+)["']/i) || [])[1];
+    const ok = /aria-label(ledby)?=/i.test(field) || (id && labelFors.has(id)) || /<label[^>]*>\s*<(input|select|textarea)/i.test(html.split(field)[0].slice(-80));
+    if (!ok) add('accesibilidad', `Campo de formulario sin etiqueta asociada: ${field.slice(0, 60)}`);
+  });
+  const ARIA_OK = new Set(['aria-label','aria-labelledby','aria-describedby','aria-hidden','aria-expanded','aria-controls','aria-current','aria-live','aria-pressed','aria-checked','aria-disabled','aria-required','aria-invalid','aria-haspopup','aria-modal','aria-valuenow','aria-valuemin','aria-valuemax','aria-selected','aria-orientation','aria-activedescendant','aria-owns','aria-flowto','aria-grabbed','aria-dropeffect','aria-relevant','aria-busy','aria-atomic','aria-roledescription','aria-details']);
+  (html.match(/\baria-[a-z-]+\s*=/gi) || []).forEach((a) => {
+    const name = a.split('=')[0].trim().toLowerCase();
+    if (!ARIA_OK.has(name)) add('accesibilidad', `Atributo ARIA no válido: ${name}`);
+  });
+  (html.match(/style=["'][^"']*color:\s*(#[0-9a-f]{3,6})/gi) || []).forEach((s) => {
+    const hex = (s.match(/#([0-9a-f]{3,6})/i) || [])[1] || '';
+    let r, g, b;
+    if (hex.length === 3) { r = parseInt(hex[0]+hex[0],16); g = parseInt(hex[1]+hex[1],16); b = parseInt(hex[2]+hex[2],16); }
+    else if (hex.length === 6) { r = parseInt(hex.slice(0,2),16); g = parseInt(hex.slice(2,4),16); b = parseInt(hex.slice(4,6),16); }
+    else return;
+    const lum = (0.299*r + 0.587*g + 0.114*b) / 255;
+    if (lum > 0.92 && !/background/i.test(s)) add('accesibilidad', `Texto de color muy claro (${s.slice(0, 50)}): posible bajo contraste.`);
+  });
 
   return issues;
 }

@@ -120,6 +120,8 @@ node scripts/md-to-html.js contenido dist
 
 ### 7️⃣ Monitor de sitios — `scripts/monitor.js`
 
+> 📧 **Correo del monitor, explicado:** si defines `MONITOR_EMAIL` (en `.env`), el aviso se **anota siempre** en `alertas-email.log`. Además, solo si tu equipo tiene un MTA instalado (`sendmail` o `mail`), se intenta enviar el correo de verdad. En la mayoría de PCs locales **no hay MTA configurado**, así que no esperes un correo externo: tu registro fiable es `alertas-email.log` (y los webhooks de Slack/genérico, que sí salen por red).
+
 Vigila tus webs definidas en `sites/sites.json`:
 
 ```bash

@@ -178,11 +178,30 @@ function runAudit(html){
   add(scripts<=5,'ok',`Scripts moderados (${scripts})`, scripts>5?'Muchos scripts pueden ralentizar la carga':'');
   add(html.length<300000,'ok',`Peso del HTML (${(html.length/1024).toFixed(1)} KB)`,'');
   add(has('link[rel="icon"]'),'ok','Favicon configurado','','buenas-practicas');
+  // --- Alineado con audit.js (CLI): CWV + accesibilidad clave ---
+  const sinDimsM=imgs.filter(i=>!i.hasAttribute('width')||!i.hasAttribute('height'));
+  add(sinDimsM.length===0,'ok',`Imágenes con width/height (${imgs.length-sinDims.length}/${imgs.length})`, sinDimsM.length?'Sin dimensiones = riesgo CLS':'Protege el CLS','rendimiento');
+  const heroImg=doc.querySelector('img[fetchpriority="high"]')||imgs[0];
+  add(!heroImg||(heroImg.loading!=='lazy'&&heroImg.getAttribute('fetchpriority')!=='low'),'ok','Hero sin lazy ni prioridad baja', heroImg&&heroImg.loading==='lazy'?'El hero no debe llevar loading="lazy" (LCP)':'Hero cargando eager','rendimiento');
+  const modernasM=imgs.filter(i=>/\.(avif|webp)(\?|#|$)/i.test(i.getAttribute('src')||''));
+  add(imgs.length===0||modernasM.length>0,'ok',`Formatos AVIF/WebP (${modernasM.length}/${imgs.length})`,'AVIF principal + WebP respaldo (2026)','rendimiento');
+  const lv=[...doc.querySelectorAll('h1,h2,h3,h4,h5,h6')].map(h=>+h.tagName[1]); let salto=false;
+  for(let i=1;i<lv.length;i++) if(lv[i]>lv[i-1]+1) salto=true;
+  add(!salto,'ok','Jerarquía de encabezados sin saltos', salto?'Hay saltos de nivel (h1→h3…)':'Orden correcto','accesibilidad');
+  const clicables=[...doc.querySelectorAll('div[onclick],span[onclick]')].filter(e=>e.getAttribute('role')!=='button'&&e.getAttribute('tabindex')!=='0');
+  add(clicables.length===0,'ok',`Clicables accesibles por teclado (${clicables.length})`,'Usa <button> o role="button" tabindex="0"','accesibilidad');
+  const tabPos=[...doc.querySelectorAll('[tabindex]')].filter(e=>+e.getAttribute('tabindex')>0);
+  add(tabPos.length===0,'ok','Sin tabindex positivos', tabPos.length?'Alteran el orden de tabulación':'','accesibilidad');
+  const altRed=imgs.filter(i=>/^(image|imagen|foto|picture|img)\b/i.test((i.getAttribute('alt')||'').trim()));
+  add(altRed.length===0,'ok','Textos alternativos no redundantes', altRed.length?`Redundantes: ${altRed.length}`:'','accesibilidad');
+  const mediaSin=[...doc.querySelectorAll('video,iframe')].filter(e=>!e.hasAttribute('width')||!e.hasAttribute('height'));
+  add(mediaSin.length===0,'ok',`Vídeo/iframe con dimensiones (${mediaSin.length})`,'Sin width/height hay riesgo CLS','rendimiento');
+  add(!/outline:\s*(none|0)\b/i.test(html)||/:focus-visible/i.test(html),'ok','Foco visible (outline)','outline:none sin :focus-visible deja el foco invisible','accesibilidad');
   // --- Nuevos checks 2026: Core Web Vitals y buenas prácticas ---
   const sinDims=imgs.filter(i=>!i.hasAttribute('width')||!i.hasAttribute('height'));
   add(sinDims.length===0,'ok',`Imágenes con width/height (${imgs.length-sinDims.length}/${imgs.length})`, sinDims.length?'Sin dimensiones = saltos de layout (CLS ≤ 0,1 en riesgo)':'Protege el CLS','rendimiento');
   const modernas=imgs.filter(i=>/\.(avif|webp)(\?|#|$)/i.test(i.getAttribute('src')||''));
-  add(imgs.length===0||modernas.length>0,'ok',`Formatos modernos AVIF/WebP (${modernas.length}/${imgs.length})`, modernas.length?'AVIF principal + WebP respaldo (2026)':'Convierte a AVIF/WebP: 30-50% menos peso','rendimiento');
+  add(imgs.length===0||modernas.length>0,'ok',`Formatos modernos AVIF/WebP (${modernas.length}/${imgs.length})`, modernasM.length?'AVIF principal + WebP respaldo (2026)':'Convierte a AVIF/WebP: 30-50% menos peso','rendimiento');
   const lazyImgs=imgs.filter(i=>i.loading==='lazy');
   add(imgs.length===0||lazyImgs.length>0,'ok',`Lazy loading bajo el fold (${lazyImgs.length})`, lazyImgs.length?'El hero NO debe llevar lazy (daña el LCP)':'Aplica loading="lazy" bajo el fold, nunca en el hero','rendimiento');
   add(has('link[rel="canonical"]'),'ok','Canonical','Falta rel="canonical"','seo');

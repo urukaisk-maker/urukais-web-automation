@@ -1,0 +1,40 @@
+# 📡 Monitor programado 24/7 — comprueba los sitios cada hora y avisa si algo cae
+# Activación: al fusionar a main se activa solo el schedule.
+# Prueba inmediata: pestaña Actions → "Monitor horario" → Run workflow.
+# Secretos opcionales (Settings → Secrets and variables → Actions):
+#   SLACK_WEBHOOK_URL, WEBHOOK_URL, MONITOR_EMAIL
+name: Monitor horario
+
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Comprobar sitios
+        run: node scripts/monitor.js sites/sites.json
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+          MONITOR_EMAIL: ${{ secrets.MONITOR_EMAIL }}
+      - name: Guardar historial
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: monitor-${{ github.run_id }}
+          path: |
+            monitor-log.json
+            monitor-history.json
+            alertas-email.log
+          if-no-files-found: ignore
+          retention-days: 30
