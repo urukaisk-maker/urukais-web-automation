@@ -1,10 +1,15 @@
 # 📝 Notas de versión — Urukais KLick
 
-## 🚧 v0.3.0 — Módulo 9 IA Ready (en preparación)
+## 🚀 v1.1.0 — 2026-12-06 — Módulo 9 IA Ready publicado
 
-- **Nuevo módulo 9** (`scripts/ai-ready.js` + pestaña web): genera `llms.txt` y datos estructurados Schema.org (JSON-LD) para agentes IA, e inyecta Speculation Rules (precarga/prerender) para navegación casi instantánea.
-- **Auditor:** nuevos checks de `llms.txt`, JSON-LD y Speculation Rules.
-- **Informes:** presupuesto de peso con insignia 🌿 Web Ligera / Bajo Consumo.
+- **Nuevo módulo 9** (`scripts/ai-ready.js` + pestaña web «9 · IA Ready»): `llms.txt` curado y coherente con `robots.txt` (excluye 404/login/carrito/api), datos estructurados Schema.org por tipo de página (WebSite/Organization en portada, BlogPosting en artículos, Product/Offer con precio real en tiendas) **sin inventar ningún dato**, y Speculation Rules seguras (prefetch por defecto con exclusiones obligatorias; prerender solo en la navegación principal).
+- **Scaffold `--ai-ready`:** los proyectos nuevos nacen con `llms.txt`, `structured-data.json` y el marcado inyectado.
+- **Auditor:** detecta `llms.txt` ausente o casi vacío, JSON-LD mal formado y Speculation sin exclusiones.
+- **Informes para clientes:** sección «Visibilidad inteligente y velocidad de navegación» en lenguaje de negocio (guía para IA, etiquetas para Google, navegación instantánea), sin prometer rankings.
+- **GitHub Pages activo:** el pipeline `Calidad y despliegue` publica la web en cada merge a `main` (jobs `calidad` + `publicar` en verde).
+- **Monitor horario activo:** `monitor.yml` con cron cada hora; primera ejecución manual completada con éxito.
+- **Seguridad:** `sharp` actualizado a ^0.35.6 (corrige CVE de libvips/libheif; `npm audit` en 0).
+- **Calidad:** batería `npm test` con 97 comprobaciones (incluye schema por página y caso real multi-página).
 
 ## v0.2.0 — Nave anime-futurista completa (en la rama `urukais-klick-anime-futurista`)
 
@@ -31,9 +36,10 @@
 - Batería de pruebas `npm test`: 79 comprobaciones (scaffold, componentes, auditor CWV/a11y, optimizador, Markdown, monitor con servidores locales, informes, pipeline y coherencia web↔CLI).
 - Chequeo de entorno compartido (`scripts/lib/check-env.js`) y configuración `.env` (`scripts/lib/load-env.js`).
 
-## ⏳ Pendiente de verificación tras fusionar a `main`
-- [ ] Publicación en GitHub Pages (job `publicar` en verde y URL pública accesible)
-- [ ] Primera ejecución del cron `Monitor horario` (y prueba manual con *Run workflow*)
+## ✅ Verificado en GitHub (2026-12-06)
+- [x] Publicación en GitHub Pages (job `publicar` en verde y URL pública accesible)
+- [x] Primera ejecución del cron `Monitor horario` (manual con *Run workflow*: success)
+- [x] Batería `npm test` en verde también en Garuda Linux (97 ✔)
 - [ ] Ajuste de reglas heurísticas del auditor con datos reales de Pages/CrUX
 
 ---
