@@ -123,3 +123,6 @@ footer{text-align:center;color:var(--muted);padding:2rem 1rem;border-top:1px sol
   .tabs button{flex:0 0 auto;scroll-snap-align:start;white-space:nowrap;padding:.55rem .9rem;min-height:44px;font-size:.92rem}
   .tabs button.active{scroll-snap-align:center}
 }
+
+.skip-link{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+.skip-link:focus{position:fixed;left:1rem;top:1rem;width:auto;height:auto;z-index:100;background:var(--cyan);color:#06121f;font-weight:700;padding:.6rem 1rem;border-radius:10px}
