@@ -282,6 +282,15 @@ async function main() {
   const shopHtml = read(path.join(aiShop, 'index.html'));
   ok(shopHtml.includes('speculationrules') && shopHtml.includes('/*logout*') && shopHtml.includes('"not"'), 'Speculation: exclusiones obligatorias presentes');
   ok(shopHtml.includes('"prerender"') && !shopHtml.includes('"href_matches": "/logout.html"'), 'Speculation: prerender solo navegación principal (sin logout)');
+  const aiMulti = path.join(TMP, 'ai-multi'); fs.mkdirSync(aiMulti, { recursive: true });
+  fs.writeFileSync(path.join(aiMulti, 'index.html'), '<html lang="es"><head><title>BarStudio</title><meta name="description" content="Baile y música."></head><body><nav><a href="articulo.html">Blog</a><a href="tienda.html">Tienda</a><a href="logout.html">Salir</a></nav><h1>BarStudio</h1></body></html>');
+  fs.writeFileSync(path.join(aiMulti, 'articulo.html'), '<html lang="es"><head><title>Cómo empezar a bailar</title><meta property="og:type" content="article"></head><body><article><h1>Cómo empezar a bailar</h1><p>Guía.</p></article></body></html>');
+  fs.writeFileSync(path.join(aiMulti, 'tienda.html'), '<html lang="es"><head><title>Pack iniciado</title></head><body><h1>Pack iniciado</h1><p>29,90 €</p></body></html>');
+  fs.writeFileSync(path.join(aiMulti, 'logout.html'), '<html lang="es"><head><title>Salir</title></head><body><h1>Salir</h1></body></html>');
+  run([path.join(ROOT, 'scripts/ai-ready.js'), aiMulti, '--inject', '--url=https://barstudio.test']);
+  ok(read(path.join(aiMulti, 'articulo.html')).includes('BlogPosting'), 'JSON-LD por página: BlogPosting en el artículo (subpágina)');
+  ok(read(path.join(aiMulti, 'tienda.html')).includes('"Product"') && read(path.join(aiMulti, 'tienda.html')).includes('"price": "29.90"'), 'JSON-LD por página: Product con precio real en la tienda (subpágina)');
+  ok(!read(path.join(aiMulti, 'logout.html')).includes('application/ld+json'), 'JSON-LD por página: rutas sensibles sin schema');
   const aiScaf = path.join(TMP, 'ai-scaf');
   run([path.join(ROOT, 'scripts/scaffold.js'), 'tienda', aiScaf, '--ai-ready']);
   ok(exists(path.join(aiScaf, 'llms.txt')) && read(path.join(aiScaf, 'index.html')).includes('application/ld+json'), 'scaffold --ai-ready: llms.txt + JSON-LD incluidos');

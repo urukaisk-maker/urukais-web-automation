@@ -1,7 +1,7 @@
 // Módulo 9: Preparador IA & Velocidad Instantánea (SEO-IA + Speculation Rules) — v2 curada
 // Uso: node scripts/ai-ready.js <carpeta> [--inject] [--speculation] [--url=https://tu-web.com]
 // Genera: llms.txt (curado, coherente con robots.txt) y structured-data.json (Schema.org por tipo de contenido)
-// Con --inject: añade el JSON-LD al <head> de index.html (idempotente)
+// Con --inject: añade el JSON-LD al <head> de index.html y de cada subpágina según su tipo (idempotente)
 // Con --speculation: añade Speculation Rules seguras (prefetch general; prerender solo navegación principal)
 const fs = require('fs');
 const path = require('path');
@@ -89,6 +89,36 @@ fs.writeFileSync(path.join(dir, 'llms.txt'), llms);
 console.log(`✔ llms.txt generado (${internalLinks.length} páginas principales, ${excludedCount} excluidas por utilitarias/robots)`);
 
 // 2) JSON-LD por tipo de contenido — cero datos inventados
+function pageBasics(h) {
+  return {
+    title: esc((h.match(/<title>([^<]+)<\/title>/i) || [])[1]),
+    h1: esc((h.match(/<h1[^>]*>([^<]+)<\/h1>/i) || [])[1]),
+  };
+}
+function articleSchema(h, t, h1, pageUrl) {
+  const isArticle = /<article[\s>]/i.test(h) || /property=["']og:type["'][^>]*content=["']article["']/i.test(h);
+  if (!isArticle) return null;
+  const date = esc((h.match(/article:published_time["'][^>]*content=["']([^"']+)["']/i) || h.match(/content=["']([^"']+)["'][^>]*article:published_time/i) || [])[1]);
+  const author = esc((h.match(/name=["']author["'][^>]*content=["']([^"']+)["']/i) || [])[1]);
+  return {
+    '@type': 'BlogPosting',
+    headline: h1 || t,
+    ...(date ? { datePublished: date } : {}),
+    ...(author ? { author: { '@type': 'Person', name: author } } : {}),
+    ...(pageUrl ? { mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl } } : {}),
+  };
+}
+function productSchema(h, t, h1) {
+  const priceMatch = h.match(/(\d+(?:[.,]\d{2})?)\s*(€|EUR|\$|USD)/);
+  const isProduct = /class=["'][^"']*(producto|product)[^"']*["']/i.test(h) || priceMatch;
+  if (!isProduct) return null;
+  const product = { '@type': 'Product', name: h1 || t };
+  if (priceMatch) {
+    const currency = /€|EUR/i.test(priceMatch[2]) ? 'EUR' : 'USD';
+    product.offers = { '@type': 'Offer', priceCurrency: currency, price: priceMatch[1].replace(',', '.') };
+  }
+  return product;
+}
 const graph = [{
   '@type': 'WebSite',
   name: title,
@@ -96,31 +126,30 @@ const graph = [{
   ...(baseUrl ? { url: baseUrl + '/' } : {}),
   inLanguage: 'es',
 }];
-const h1 = esc((html.match(/<h1[^>]*>([^<]+)<\/h1>/i) || [])[1]);
-const isArticle = /<article[\s>]/i.test(html) || /property=["']og:type["'][^>]*content=["']article["']/i.test(html);
-if (isArticle) {
-  const date = esc((html.match(/article:published_time["'][^>]*content=["']([^"']+)["']/i) || html.match(/content=["']([^"']+)["'][^>]*article:published_time/i) || [])[1]);
-  const author = esc((html.match(/name=["']author["'][^>]*content=["']([^"']+)["']/i) || [])[1]);
-  graph.push({
-    '@type': 'BlogPosting',
-    headline: h1 || title,
-    ...(date ? { datePublished: date } : {}),
-    ...(author ? { author: { '@type': 'Person', name: author } } : {}),
-    mainEntityOfPage: baseUrl ? { '@type': 'WebPage', '@id': baseUrl + '/' } : undefined,
-  });
-}
-const priceMatch = html.match(/(\d+(?:[.,]\d{2})?)\s*(€|EUR|\$|USD)/);
-const isProduct = /class=["'][^"']*(producto|product)[^"']*["']/i.test(html) || priceMatch;
-if (isProduct) {
-  const product = { '@type': 'Product', name: h1 || title };
-  if (priceMatch) {
-    const currency = /€|EUR/i.test(priceMatch[2]) ? 'EUR' : 'USD';
-    product.offers = { '@type': 'Offer', priceCurrency: currency, price: priceMatch[1].replace(',', '.') };
-  }
-  graph.push(product);
-}
+const homeBasics = pageBasics(html);
+const homeArticle = articleSchema(html, homeBasics.title || title, homeBasics.h1, baseUrl ? baseUrl + '/' : '');
+if (homeArticle) graph.push(homeArticle);
+const homeProduct = productSchema(html, homeBasics.title || title, homeBasics.h1);
+if (homeProduct) graph.push(homeProduct);
 const email = esc((html.match(/mailto:([^"'<]+)/i) || [])[1]);
 if (email) graph.push({ '@type': 'Organization', name: title, email });
+
+// 2b) Subpáginas: schema según su tipo (artículo -> BlogPosting, tienda -> Product)
+const pageSchemas = [];
+let htmlFiles = [];
+try { htmlFiles = fs.readdirSync(dir).filter((f) => f.toLowerCase().endsWith('.html')); } catch {}
+for (const f of htmlFiles) {
+  if (f.toLowerCase() === 'index.html' || SENSITIVE.test(f) || blockedByRobots(f)) continue;
+  const ph = readIf(path.join(dir, f));
+  if (!ph) continue;
+  const pb = pageBasics(ph);
+  const purl = baseUrl ? `${baseUrl}/${f}` : '';
+  const list = [articleSchema(ph, pb.title, pb.h1, purl), productSchema(ph, pb.title, pb.h1)].filter(Boolean);
+  if (!list.length) continue;
+  if (purl) for (const sc of list) if (sc['@type'] === 'Product') sc.url = purl;
+  graph.push(...list);
+  pageSchemas.push({ file: f, list });
+}
 const schema = graph.length === 1
   ? { '@context': 'https://schema.org', ...graph[0] }
   : { '@context': 'https://schema.org', '@graph': graph };
@@ -134,6 +163,20 @@ if (doInject && !/application\/ld\+json/i.test(out)) {
   out = out.includes('</head>') ? out.replace('</head>', `${tag}\n</head>`) : out + tag;
   console.log('✔ JSON-LD inyectado en index.html');
 } else if (doInject) console.log('ℹ️  JSON-LD ya presente (sin cambios)');
+
+if (doInject) {
+  for (const { file, list } of pageSchemas) {
+    const fp = path.join(dir, file);
+    const ph = readIf(fp);
+    if (!ph || /application\/ld\+json/i.test(ph)) { console.log(`ℹ️  JSON-LD ya presente en ${file} (sin cambios)`); continue; }
+    const pageSchema = list.length === 1
+      ? { '@context': 'https://schema.org', ...list[0] }
+      : { '@context': 'https://schema.org', '@graph': list };
+    const tag = `<script type="application/ld+json">\n${JSON.stringify(pageSchema, null, 2)}\n</script>`;
+    fs.writeFileSync(fp, ph.includes('</head>') ? ph.replace('</head>', `${tag}\n</head>`) : ph + tag);
+    console.log(`✔ JSON-LD en ${file} (${list.map((sc) => sc['@type']).join(' + ')})`);
+  }
+}
 
 if (doSpeculation && !/speculationrules/i.test(out)) {
   const not = ['/api/*', '/*logout*', '/*login*', '/*cart*', '/*checkout*', '/*download*', '/*admin*']
