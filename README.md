@@ -19,6 +19,10 @@ Herramientas de automatización para el desarrollo web profesional: desde crear 
 
 *KLICK-BOT, el asistente de la nave: te sugiere el siguiente paso en cada módulo.*
 
+![Cohete anime despegando desde una plataforma holográfica con paneles en verde](assets/img/despliegue-cohete.jpg)
+
+*Despliegue real: auditoría en verde → push a `main` → GitHub Pages.*
+
 ## Requisitos
 
 - Node.js 18 o superior.
@@ -134,6 +138,19 @@ npm test
 ```
 
 Cubre: scaffold (4 tipos, `--dry-run`, `--docker`, `--git`), componentes, auditor (muestras con fallos CWV/accesibilidad, página limpia 100/100, `--fail-under`, `--lighthouse`), optimizador (variantes e informe de pesos), Markdown (front matter e índice), monitor (200/500/caído, webhook y correo simulado) e informes cruzados.
+
+## 🚀 Despliegue (GitHub Pages + cron)
+
+![Cohete de despliegue anime con checkmarks en verde](assets/img/despliegue-cohete.jpg)
+
+El ciclo completo ya está montado y validado en la *pull request* (jobs `calidad` y `vista-previa` en verde ✅):
+
+1. **Fusiona la PR** `urukais-klick-anime-futurista` → `main`: `gh pr merge 1 --merge`
+2. **GitHub Pages** ya está activado como *workflow* en este repo: al fusionar, el job `publicar` despliega solo en https://urukaisk-maker.github.io/urukais-web-automation/
+3. **Monitor programado:** el workflow [`monitor.yml`](.github/workflows/monitor.yml) comprueba los sitios cada hora (cron) — prueba inmediata en *Actions → Monitor horario → Run workflow*
+4. **Secretos opcionales:** `SLACK_WEBHOOK_URL`, `WEBHOOK_URL`, `MONITOR_EMAIL` en *Settings → Secrets and variables → Actions*
+
+> Notas de versión y lista de verificación tras fusionar: [`CHANGELOG.md`](CHANGELOG.md)
 
 ## Limitaciones conocidas
 
