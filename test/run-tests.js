@@ -57,6 +57,11 @@ async function main() {
   ok(exists(path.join(dockerDir, '.git')), '--git inicializa el repositorio');
 
   // ---------- 2. Componentes ----------
+  const scAuditDir = path.join(TMP, 'scaffold-audit');
+  run([path.join(ROOT, 'scripts/scaffold.js'), 'tienda', scAuditDir, '--ai-ready']);
+  run([path.join(ROOT, 'scripts/audit.js'), scAuditDir, '--out', path.join(TMP, 'inf-scaffold')]);
+  const scScore = JSON.parse(read(path.join(TMP, 'inf-scaffold.json'))).score;
+  ok(scScore >= 90, `scaffold --ai-ready nace con auditoría ≥90 (es ${scScore})`);
   section('🧩 2 · Generador de componentes');
   run([path.join(ROOT, 'scripts/component.js'), 'TarjetaProducto']);
   ok(exists(path.join(ROOT, 'components/TarjetaProducto/TarjetaProducto.html')), 'TarjetaProducto.html creado');
@@ -161,6 +166,8 @@ async function main() {
   const lh = run([path.join(ROOT, 'scripts/audit.js'), cleanDir, '--out', path.join(TMP, 'inf-lh'), '--lighthouse']);
   ok(/Lighthouse/.test(lh.out), '--lighthouse informa (disponible o cómo instalarlo)');
 
+  const noDir = run([path.join(ROOT, 'scripts/audit.js'), path.join(TMP, 'no-existe-xyz')]);
+  ok(noDir.status !== 0 && noDir.out.includes('No se encontró la carpeta') && !noDir.out.includes('at Object.'), 'carpeta inexistente: error claro sin stack trace');
   // ---------- 4. Optimizador ----------
   section('🖼️ 4 · Optimizador de imágenes');
   let sharp;

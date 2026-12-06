@@ -20,7 +20,7 @@ function walk(d) {
   });
 }
 
-function checkPage(html) {
+function checkPage(html, is404 = false) {
   const issues = [];
   const add = (category, message) => issues.push({ category, message });
   const imgs = html.match(/<img\b[^>]*>/gi) || [];
@@ -35,10 +35,10 @@ function checkPage(html) {
 
   // --- SEO ---
   if (!/<title>[^<]+<\/title>/i.test(html)) add('seo', 'Falta el <title>.');
-  if (!/<meta\s+name=["']description["']/i.test(html)) add('seo', 'Falta la meta descripción.');
-  if (!/<link\s+[^>]*rel=["']canonical["']/i.test(html)) add('seo', 'Falta el enlace canonical (rel="canonical").');
-  if (!/<meta\s+property=["']og:title["']/i.test(html)) add('seo', 'Faltan Open Graph (og:title) para compartir en redes.');
-  if (!/application\/ld\+json/i.test(html)) add('seo', 'Sin datos estructurados JSON-LD (Schema.org): invisibles para agentes IA. Genera con scripts/ai-ready.js');
+  if (!is404 && !/<meta\s+name=["']description["']/i.test(html)) add('seo', 'Falta la meta descripción.');
+  if (!is404 && !/<link\s+[^>]*rel=["']canonical["']/i.test(html)) add('seo', 'Falta el enlace canonical (rel="canonical").');
+  if (!is404 && !/<meta\s+property=["']og:title["']/i.test(html)) add('seo', 'Faltan Open Graph (og:title) para compartir en redes.');
+  if (!is404 && !/application\/ld\+json/i.test(html)) add('seo', 'Sin datos estructurados JSON-LD (Schema.org): invisibles para agentes IA. Genera con scripts/ai-ready.js');
   [...html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)].forEach((m) => {
     try { JSON.parse(m[1]); } catch { add('seo', 'JSON-LD mal formado (JSON inválido): los buscadores lo ignorarán.'); }
   });
@@ -90,7 +90,7 @@ function checkPage(html) {
     if (!new RegExp(`rel=["']preconnect["'][^>]*href=["']https?://${origin.replace(/\./g, '\\.')}`, 'i').test(html)) add('rendimiento', `Fuente externa sin preconnect a ${origin}: riesgo de bloqueo tipográfico (LCP).`);
   });
   if (/@font-face/i.test(html) && !/font-display\s*:/i.test(html)) add('rendimiento', '@font-face sin font-display (swap/optional): puede causar saltos de texto (CLS).');
-  if (!/speculationrules/i.test(html)) add('rendimiento', 'Sin Speculation Rules: precarga/prerender podría hacer la navegación casi instantánea (2026).');
+  if (!is404 && !/speculationrules/i.test(html)) add('rendimiento', 'Sin Speculation Rules: precarga/prerender podría hacer la navegación casi instantánea (2026).');
   else {
     const specBlock = (html.match(/<script[^>]*type=["']speculationrules["'][^>]*>([\s\S]*?)<\/script>/i) || [])[1] || '';
     if (/(logout|cart|checkout|login|\/api\/)\s*["']\s*\}\s*\]/i.test(specBlock) && !/"not"/.test(specBlock)) add('rendimiento', 'Speculation Rules apuntan a rutas sensibles sin lista de exclusión: añade cláusulas "not".');
@@ -165,12 +165,17 @@ function checkPage(html) {
 }
 
 const categories = ['accesibilidad', 'rendimiento', 'seo', 'buenas-practicas'];
-const results = walk(dir).map((file) => ({ file, bytes: fs.statSync(file).size, issues: checkPage(fs.readFileSync(file, 'utf8')) }));
+if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
+  console.error(`❌ No se encontró la carpeta "${dir}".`);
+  console.error('   Pasa la ruta real de tu proyecto web, p. ej.: node scripts/audit.js ./mi-web');
+  process.exit(1);
+}
+const results = walk(dir).map((file) => ({ file, bytes: fs.statSync(file).size, issues: checkPage(fs.readFileSync(file, 'utf8'), /(^|\/)404\.html$/i.test(file)) }));
 if (fs.existsSync(path.join(dir, 'llms.txt')) && fs.statSync(path.join(dir, 'llms.txt')).size < 50) {
-  results.forEach((r) => r.issues.push({ category: 'seo', message: 'llms.txt existe pero está prácticamente vacío: complétalo con tus páginas principales.' }));
+  results.filter((r) => !/(^|\/)404\.html$/i.test(r.file)).forEach((r) => r.issues.push({ category: 'seo', message: 'llms.txt existe pero está prácticamente vacío: complétalo con tus páginas principales.' }));
 }
 if (!fs.existsSync(path.join(dir, 'llms.txt'))) {
-  results.forEach((r) => r.issues.push({ category: 'seo', message: 'Falta llms.txt en la raíz (resumen para agentes IA). Genera con: node scripts/ai-ready.js ' + dir }));
+  results.filter((r) => !/(^|\/)404\.html$/i.test(r.file)).forEach((r) => r.issues.push({ category: 'seo', message: 'Falta llms.txt en la raíz (resumen para agentes IA). Genera con: node scripts/ai-ready.js ' + dir }));
 }
 const all = results.flatMap((r) => r.issues);
 const summary = Object.fromEntries(categories.map((c) => [c, all.filter((i) => i.category === c).length]));

@@ -17,6 +17,7 @@ if (!TYPES.includes(type) || !name) {
 }
 
 const root = path.resolve(name);
+const displayName = path.basename(root) || name;
 if (dryRun) {
   console.log(`🔍 Dry-run: se crearían estos archivos en ${root} (sin escribir nada):`);
   for (const f of ['index.html','css/styles.css','js/main.js','.editorconfig','.prettierrc.json','.gitignore','.github/workflows/deploy.yml','404.html','manifest.webmanifest','README.md']) console.log('  +', f);
@@ -38,13 +39,24 @@ const files = {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="${titles[type]} de ${name}">
-  <title>${name} | ${titles[type]}</title>
+  <meta name="description" content="${titles[type]} de ${displayName}">
+  <meta name="theme-color" content="#0b1026">
+  <meta property="og:title" content="${displayName} | ${titles[type]}">
+  <meta property="og:description" content="${titles[type]} de ${displayName}">
+  <meta property="og:type" content="website">
+  <title>${displayName} | ${titles[type]}</title>
+  <link rel="canonical" href="/">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <header><h1>${name}</h1></header>
-  <main><section><h2>Bienvenido</h2></section></main>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header>
+    <nav aria-label="Principal"><a href="index.html">Inicio</a></nav>
+    <h1>${displayName}</h1>
+  </header>
+  <main id="contenido"><section><h2>Bienvenido</h2><p>${titles[type]} de ${displayName}.</p></section></main>
+  <footer><small>© ${displayName} · Hecho con Urukais KLick ⚡</small></footer>
   <script src="js/main.js" defer></script>
 </body>
 </html>
@@ -53,6 +65,8 @@ const files = {
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, sans-serif; color: var(--color-text); }
 main { max-width: 960px; margin: 0 auto; padding: 2rem 1rem; }
+.skip-link { position: absolute; left: -9999px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+.skip-link:focus { position: static; width: auto; height: auto; }
 `,
   'js/main.js': `document.addEventListener('DOMContentLoaded', () => {});
 `,
@@ -110,21 +124,37 @@ jobs:
         uses: actions/deploy-pages@v4
 `,
   '404.html': `<!DOCTYPE html>
-<html lang="es"><head><meta charset="UTF-8"><title>Página no encontrada — ${name}</title></head>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Página no encontrada en ${displayName}">
+  <meta name="theme-color" content="#0b1026">
+  <title>Página no encontrada — ${displayName}</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
+</head>
 <body style="font-family:system-ui;text-align:center;padding:4rem">
-<h1>🛸 404 — perdido en el espacio</h1><p>Esta página no existe.</p><a href="index.html">Volver al inicio</a>
-</body></html>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header><nav aria-label="Principal"><a href="index.html">Inicio</a></nav></header>
+  <main id="contenido">
+    <h1>🛸 404 — perdido en el espacio</h1>
+    <p>Esta página no existe.</p>
+    <p><a href="index.html">Volver al inicio</a></p>
+  </main>
+  <footer><small>© ${displayName} · Hecho con Urukais KLick ⚡</small></footer>
+</body>
+</html>
 `,
   'manifest.webmanifest': `{
-  "name": "${name}",
-  "short_name": "${name}",
+  "name": "${displayName}",
+  "short_name": "${displayName}",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#07051a",
   "theme_color": "#22d3ee"
 }
 `,
-  'README.md': `# ${name}
+  'README.md': `# ${displayName}
 
 ${titles[type]} generada con Urukais KLick.
 
@@ -144,8 +174,8 @@ if (FLAGS.includes('--docker')) {
   files['nginx.conf'] = `server { listen 80; root /usr/share/nginx/html; index index.html;\n  location / { try_files $uri $uri/ /404.html; }\n}\n`;
 }
 if (aiReady) {
-  files['llms.txt'] = `# ${name}\n\n> ${titles[type]} generada con Urukais KLick.\n\n## Páginas principales\n- [Inicio](index.html)\n\n## Sobre esta guía\n- Generado con Urukais KLick (scaffold --ai-ready).\n`;
-  files['structured-data.json'] = JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name, description: `${titles[type]} de ${name}`, inLanguage: 'es' }, null, 2);
+  files['llms.txt'] = `# ${displayName}\n\n> ${titles[type]} generada con Urukais KLick.\n\n## Páginas principales\n- [Inicio](index.html)\n\n## Sobre esta guía\n- Generado con Urukais KLick (scaffold --ai-ready).\n`;
+  files['structured-data.json'] = JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: displayName, description: `${titles[type]} de ${displayName}`, inLanguage: 'es' }, null, 2);
   const ld = `<script type="application/ld+json">\n${files['structured-data.json']}\n</script>`;
   const spec = `<script type="speculationrules">\n{"prefetch":[{"source":"document","where":{"and":[{"href_matches":"/*"},{"not":[{"href_matches":"/api/*"},{"href_matches":"/*logout*"},{"href_matches":"/*login*"},{"href_matches":"/*cart*"},{"href_matches":"/*checkout*"}]}]}}]}\n</script>`;
   files['index.html'] = files['index.html'].replace('</head>', `${ld}\n${spec}\n</head>`);
