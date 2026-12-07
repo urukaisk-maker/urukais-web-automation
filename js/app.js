@@ -25,6 +25,7 @@ const BOT_MSGS={
   links:'«Un enlace roto es un cliente perdido: comprueba antes de publicar. 🔗»',
   seo:'«Sitemap para Google, llms.txt para la IA: que te encuentren en todas partes. 🗺️»',
   bundle:'«Cadena completa y a publicar: auditoría, enlaces, IA y SEO en verde antes del ZIP. 📦»',
+  diff:'«Compara hoy con hace dos semanas: lo resuelto se celebra y lo nuevo se caza al vuelo. 📊»',
 };
 function go(tab){
   closeMobileMenu();
@@ -755,6 +756,82 @@ function runBundleWeb() {
   toast('📦 Paquete descargado');
 }
 $('#bundle-form')?.addEventListener('submit', (e) => { e.preventDefault(); runBundleWeb(); });
+/* ---------- 13 · COMPARATIVA Y FRESCURA ---------- */
+let diffFiles = []; // [{name, lastModified}]
+$('#diff-files')?.addEventListener('change', (e) => {
+  diffFiles = [...e.target.files].map((f) => ({ name: f.webkitRelativePath || f.name, lastModified: f.lastModified }));
+  $('#diff-count').textContent = diffFiles.length ? `✔ ${diffFiles.length} archivo(s) cargado(s) para la frescura.` : '';
+});
+const DIFF_ARTIFACT = (base) => /^(informe|audit).*\.(json|md|html)$/i.test(base) || ['sitemap.xml', 'robots.txt', 'llms.txt', 'structured-data.json', 'informe-cliente.html', 'bundle-report.json'].includes(base);
+function runDiffWeb() {
+  const result = $('#diff-result');
+  const parse = (id) => {
+    const t = ($(id).value || '').trim();
+    if (!t) return null;
+    const d = JSON.parse(t);
+    if (!Array.isArray(d.results) || typeof d.score !== 'number') throw new Error('formato');
+    return d;
+  };
+  let nuevo, anterior;
+  try { nuevo = parse('#diff-new'); anterior = parse('#diff-old'); }
+  catch { result.innerHTML = '<p class="hint">⚠️ Algún JSON no es válido. Pega la salida de <code>scripts/audit.js</code> (<code>informe.json</code>).</p>'; return; }
+  if (!nuevo) { result.innerHTML = '<p class="hint">⚠️ Pega al menos el JSON actual.</p>'; return; }
+  const normMsg = (m) => String(m || '').replace(/(?:\/[\w.\-]+){2,}/g, (x) => '/' + x.split('/').pop()).replace(/\d+/g, '#').replace(/\s+/g, ' ').trim();
+  const collect = (a) => {
+    const map = new Map();
+    for (const r of a.results) {
+      const base = String(r.file || '').split(/[\\/]/).pop();
+      for (const i of r.issues || []) {
+        const k = `${base}|${i.category || ''}|${normMsg(i.message)}`;
+        const prev = map.get(k);
+        if (prev) prev.count++;
+        else map.set(k, { file: base, category: i.category || '', message: i.message, count: 1 });
+      }
+    }
+    return map;
+  };
+  const total = (a) => (a.results || []).reduce((x, r) => x + (r.issues || []).length, 0);
+  let html = '';
+  const resumen = [];
+  if (anterior) {
+    const oldMap = collect(anterior), newMap = collect(nuevo);
+    const resueltas = [...oldMap.values()].filter((v, i, arr) => !newMap.has([...oldMap.keys()][i]));
+    const nuevas = [], persistentes = [];
+    for (const [k, v] of newMap) (oldMap.has(k) ? persistentes : nuevas).push(v);
+    const delta = nuevo.score - anterior.score;
+    const cats = [...new Set([...Object.keys(anterior.summary || {}), ...Object.keys(nuevo.summary || {})])];
+    html += `<p><b>Puntuación:</b> ${anterior.score} → ${nuevo.score} <b>(${delta > 0 ? '+' : ''}${delta})</b> · Avisos: ${total(anterior)} → ${total(nuevo)}</p>`;
+    if (cats.length) html += '<table><tr><th>Categoría</th><th>Antes</th><th>Ahora</th></tr>' + cats.map((c) => `<tr><td>${esc(c)}</td><td>${(anterior.summary || {})[c] || 0}</td><td>${(nuevo.summary || {})[c] || 0}</td></tr>`).join('') + '</table>';
+    const list = (label, arr) => `<h4>${label} (${arr.length})</h4>` + (arr.length ? '<ul>' + arr.slice(0, 12).map((i) => `<li><code>[${esc(i.category)}] ${esc(i.file)}: ${esc(i.message)}</code></li>`).join('') + '</ul>' + (arr.length > 12 ? `<p class="hint">… y ${arr.length - 12} más</p>` : '') : '<p class="hint">(ninguna)</p>');
+    html += list('✅ Resueltas', resueltas) + list('🆕 Nuevas', nuevas) + list('🔁 Persistentes', persistentes);
+    resumen.push(delta > 0 ? `La puntuación subió de ${anterior.score} a ${nuevo.score} (+${delta} puntos).` : delta < 0 ? `La puntuación bajó de ${anterior.score} a ${nuevo.score} (${delta} puntos): conviene revisar qué cambió.` : `La puntuación se mantiene en ${nuevo.score}/100.`);
+    if (resueltas.length) resumen.push(`Se corrigieron ${resueltas.length} aviso(s).`);
+    if (nuevas.length) resumen.push(`Han aparecido ${nuevas.length} aviso(s) nuevo(s) por atender.`);
+    if (persistentes.length) resumen.push(`Siguen pendientes ${persistentes.length} aviso(s) conocidos.`);
+  } else {
+    html += `<p><b>Puntuación actual:</b> ${nuevo.score}/100 · ${total(nuevo)} aviso(s)</p><p class="hint">Sin JSON anterior: pega también la auditoría previa para ver resueltas/nuevas/persistentes.</p>`;
+    resumen.push(`Puntuación actual: ${nuevo.score}/100 con ${total(nuevo)} aviso(s).`);
+  }
+  if (diffFiles.length) {
+    const arts = diffFiles.filter((f) => DIFF_ARTIFACT(f.name.split('/').pop()));
+    const srcs = diffFiles.filter((f) => !DIFF_ARTIFACT(f.name.split('/').pop()));
+    const newest = srcs.reduce((a, f) => Math.max(a, f.lastModified), 0);
+    const now = Date.now();
+    if (arts.length) {
+      html += '<h4>🕒 Frescura</h4><ul>' + arts.sort((a, b) => b.lastModified - a.lastModified).map((f) => {
+        const dias = Math.floor((now - f.lastModified) / 86400000);
+        const stale = f.lastModified < newest || dias > 30;
+        return `<li>${stale ? '⚠️' : '✔'} <code>${esc(f.name)}</code> — ${new Date(f.lastModified).toISOString().slice(0, 10)} (${dias} d) · ${stale ? 'desactualizado' : 'fresco'}</li>`;
+      }).join('') + '</ul>';
+      const staleNames = arts.filter((f) => f.lastModified < newest || (now - f.lastModified) / 86400000 > 30).map((f) => f.name);
+      if (staleNames.length) resumen.push(`Ojo: ${staleNames.join(', ')} puede estar desactualizado tras los últimos cambios.`);
+    }
+  }
+  html += '<h4>📝 Resumen para el cliente</h4><ul>' + resumen.map((r) => `<li>${esc(r)}</li>`).join('') + '</ul>';
+  result.innerHTML = html;
+}
+$('#diff-form')?.addEventListener('submit', (e) => { e.preventDefault(); runDiffWeb(); toast('📊 Auditorías comparadas'); });
+
 
 /* ---------- 10 · VERIFICADOR DE ENLACES ---------- */
 function checkLinksWeb() {

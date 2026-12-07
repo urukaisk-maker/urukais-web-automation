@@ -91,6 +91,7 @@
     <button data-tab="links">10 · Enlaces</button>
     <button data-tab="seo">11 · SEO</button>
     <button data-tab="bundle">12 · Paquete</button>
+    <button data-tab="diff">13 · Comparar</button>
   </nav>
   <a class="btn small ghost" href="https://github.com/urukaisk-maker/urukais-web-automation/blob/main/INSTRUCCIONES.md" target="_blank" rel="noopener">📖 Instrucciones</a>
 </header>
@@ -109,7 +110,7 @@
       </div>
       <p class="credit">Proyecto creado por <b>Manuel Casimiro Carrasco</b> · <a href="https://github.com/urukaisk-maker" target="_blank" rel="noopener">@urukaisk-maker</a></p>
       <div class="stats">
-        <div><b>12</b><span>módulos</span></div><div><b>100%</b><span>en tu navegador</span></div><div><b>0</b><span>registro necesario</span></div><div><b>Cron</b><span>monitor programado</span></div>
+        <div><b>13</b><span>módulos</span></div><div><b>100%</b><span>en tu navegador</span></div><div><b>0</b><span>registro necesario</span></div><div><b>Cron</b><span>monitor programado</span></div>
       </div>
     </div>
     <div class="hero-img">
@@ -120,7 +121,7 @@
     </div>
   </div>
 
-  <h2 class="section-title">🛰️ Los 12 módulos de la nave</h2>
+  <h2 class="section-title">🛰️ Los 13 módulos de la nave</h2>
   <div class="cards">
     <button class="card" data-goto="scaffold"><span class="card-ico">🏗️</span><h3>1 · Generador de proyectos</h3><p>Crea landings, portafolios, tiendas y blogs listos para usar y descárgalos en .zip.</p><span class="tag ok">Probado</span></button>
     <button class="card" data-goto="audit"><span class="card-ico">🔍</span><h3>2 · Auditor de calidad</h3><p>Revisa SEO, accesibilidad y buenas prácticas de cualquier HTML. Puntuación 0–100.</p><span class="tag ok">Probado</span></button>
@@ -134,13 +135,14 @@
     <button class="card" data-goto="links"><span class="card-ico">🔗</span><h3>10 · Verificador de enlaces</h3><p>Detecta enlaces rotos, anclas muertas y target="_blank" sin rel="noopener" antes de publicar.</p><span class="tag ok">Probado</span></button>
     <button class="card" data-goto="seo"><span class="card-ico">🗺️</span><h3>11 · Sitemap y robots.txt</h3><p>Genera el sitemap y el robots.txt desde tus páginas reales, en sintonía con el llms.txt del módulo 9.</p><span class="tag ok">Probado</span></button>
     <button class="card" data-goto="bundle"><span class="card-ico">📦</span><h3>12 · Paquete de entrega</h3><p>Cadena pre-publicación completa: auditoría, enlaces, IA, SEO e informe en un solo ZIP listo para entregar.</p><span class="tag ok">Probado</span></button>
+    <button class="card" data-goto="diff"><span class="card-ico">📊</span><h3>13 · Comparativa y frescura</h3><p>Compara dos auditorías: qué se resolvió, qué es nuevo, qué persiste y qué artefactos han quedado viejos.</p><span class="tag ok">Probado</span></button>
   </div>
 
   <div class="cwv">
     <img src="assets/img/panel-cwv.jpg" width="1408" height="768" loading="lazy" decoding="async" alt="Panel holográfico de métricas de rendimiento web">
     <div class="cwv-text">
       <h3>📡 Investigación 2026 aplicada a este proyecto</h3>
-      <p>Los 12 módulos se alinean con lo que mide Google hoy:</p>
+      <p>Los 13 módulos se alinean con lo que mide Google hoy:</p>
       <ul class="cwv-list">
         <li>🎯 <b>LCP ≤ 2,5s</b> · <b>INP ≤ 200ms</b> · <b>CLS ≤ 0,1</b> — el auditor los vigila por categoría.</li>
         <li>🖼️ <b>AVIF primero, WebP de respaldo</b> (soportado por ~95% de navegadores en 2026) y variantes responsive 480/800/1200.</li>
@@ -426,6 +428,23 @@ informe-cliente.html</textarea></label>
     </div>
   </div>
 </section>
+<section class="panel" id="panel-diff">
+  <h2>📊 13 · Comparativa y frescura</h2>
+  <p class="sub">Compara dos auditorías: variación de puntuación, avisos resueltos/nuevos/persistentes y frescura de tus artefactos (sitemap, llms.txt, informes…). Pega el JSON actual y el anterior de <code>node scripts/audit.js &lt;carpeta&gt; --out informe</code> y, si quieres, carga los archivos del proyecto para detectar artefactos viejos.</p>
+  <div class="grid2">
+    <form id="diff-form" class="glass">
+      <label>JSON actual (auditoría reciente)<textarea id="diff-new" rows="7" placeholder='{"score":90,"summary":{...},"results":[...]}'></textarea></label>
+      <label>JSON anterior (opcional, para comparar)<textarea id="diff-old" rows="7" placeholder='{"score":60,"summary":{...},"results":[...]}'></textarea></label>
+      <label>Archivos del proyecto (para la frescura)<input id="diff-files" type="file" multiple></label>
+      <p class="hint" id="diff-count"></p>
+      <button class="btn primary" type="submit">📊 Comparar auditorías</button>
+      <p class="hint">Equivale a <code>node scripts/audit-diff.js nuevo.json anterior.json --carpeta &lt;proyecto&gt;</code>. En el informe de cliente, la evolución aparece como sección «📈 Evolución» si pasas la auditoría anterior a <code>scripts/report.js</code>.</p>
+    </form>
+    <div class="glass"><h3>👀 Resultado</h3>
+      <div id="diff-result"><p class="hint">Pega ambos JSON y compara: verás la variación, qué se resolvió, qué es nuevo, qué persiste y el resumen listo para tu cliente.</p></div>
+    </div>
+  </div>
+</section>
 </section>
 </main>
 
@@ -440,7 +459,7 @@ informe-cliente.html</textarea></label>
     <a href="https://github.com/urukaisk-maker/urukais-web-automation/releases" target="_blank" rel="noopener">🚀 Releases</a>
     <a href="https://github.com/urukaisk-maker/urukais-web-automation/actions" target="_blank" rel="noopener">⚙️ GitHub Actions</a>
   </nav>
-  <p class="hint">12 módulos · 137 pruebas automáticas · Monitor horario vía GitHub Actions · Hecho en Garuda Linux 🐧</p>
+  <p class="hint">13 módulos · 149 pruebas automáticas · Monitor horario vía GitHub Actions · Hecho en Garuda Linux 🐧</p>
 </footer>
 <div id="toast" role="status"></div>
 <script type="module" src="js/app.js"></script>

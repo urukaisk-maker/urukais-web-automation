@@ -1,5 +1,12 @@
 # 📝 Notas de versión — Urukais KLick
 
+## 🚀 v1.5.0 — Módulo 13: Comparativa y frescura entre auditorías (en preparación)
+
+- **Nuevo módulo 13** (`scripts/audit-diff.js` + pestaña web «13 · Comparar»): compara dos informes del auditor —variación de puntuación y por categoría, incidencias resueltas/nuevas/persistentes— y añade **frescura de artefactos** (informes, `sitemap.xml`, `llms.txt`, `structured-data.json`, `informe-cliente.html`…) frente al archivo del proyecto más reciente, con aviso si un artefacto se quedó viejo tras los últimos cambios. Incluye **resumen para el cliente** en lenguaje de negocio, sin promesas de rankings. Opciones: `--carpeta`, `--out`, `--json`, `--dias`.
+- **Integrado en el informe de cliente (módulo 8):** `node scripts/report.js nuevo.json salida.html anterior.json` añade la sección «📈 Evolución desde la auditoría anterior» (antes → ahora por categoría y conteo de resueltas/nuevas/persistentes).
+- **Sin solapamientos:** reutiliza los JSON del auditor (módulo 2) y no duplica motores; el smoke check post-despliegue y el inspector de activos huérfanos quedan como utilidades futuras cuando un caso real los pida.
+
+
 ## 🚀 v1.4.0 — Módulo 12: Paquete de entrega (en preparación)
 
 - **Nuevo módulo 12** (`scripts/bundle.js` + pestaña web «12 · Paquete»): cadena pre-publicación completa en un solo comando — auditoría (puerta `--fail-under=50`) → enlaces `--strict` (puerta: 0 rotos/avisos) → IA Ready → sitemap/robots → informe de cliente → ZIP de entrega con `bundle-report.json`. ZIP STORE propio, sin dependencias.

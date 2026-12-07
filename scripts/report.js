@@ -1,13 +1,24 @@
 // Módulo 8: Informes para clientes
-// Uso: node scripts/report.js informe.json informe-cliente.html
+// Uso: node scripts/report.js informe.json informe-cliente.html [historial-monitor.json] [informe-anterior.json]
+// El 4º argumento también puede ser directamente la auditoría anterior (se detecta por su formato).
 // Acepta el JSON de scripts/audit.js ({score, summary, results:[{file, issues}]})
 // o un JSON manual: {client, project, scores:{Rendimiento:85,...}, notes}
 const fs = require('fs');
+const path = require('path');
 
 const [, , input = 'informe.json', output = 'informe-cliente.html'] = process.argv;
 const monitorPath = process.argv[4] || null;
+// Auditoría anterior (módulo 13): 5º argumento, o el 4º si tiene formato de auditoría
+function tryLoadAudit(p) {
+  try {
+    const d = JSON.parse(fs.readFileSync(p, 'utf8'));
+    return d && !Array.isArray(d) && Array.isArray(d.results) ? d : null;
+  } catch { return null; }
+}
+let prevAudit = monitorPath ? tryLoadAudit(monitorPath) : null;
+if (!prevAudit && process.argv[5]) prevAudit = tryLoadAudit(process.argv[5]);
 let monitor = null;
-if (monitorPath) {
+if (monitorPath && !prevAudit) {
   try {
     const hist = JSON.parse(fs.readFileSync(monitorPath, 'utf8'));
     const rows = Array.isArray(hist) ? hist : [];
@@ -73,6 +84,22 @@ if (data.scores) {
 }
 if (!recommendations.length) recommendations.push('Sin hallazgos: mantén el presupuesto de rendimiento (<200KB de JS) y vigila con el monitor en cada despliegue.');
 
+let evolution = '';
+if (prevAudit && Array.isArray(data.results) && typeof data.score === 'number' && typeof prevAudit.score === 'number') {
+  const norm = (m) => String(m || '').replace(/(?:\/[\w.\-]+){2,}/g, (x) => '/' + x.split('/').pop()).replace(/\d+/g, '#').replace(/\s+/g, ' ').trim();
+  const keySet = (a) => new Set((a.results || []).flatMap((r) => (r.issues || []).map((i) => `${path.basename(String(r.file || ''))}|${i.category || ''}|${norm(i.message)}`)));
+  const oldKeys = keySet(prevAudit), newKeys = keySet(data);
+  const resolvedN = [...oldKeys].filter((k) => !newKeys.has(k)).length;
+  const addedN = [...newKeys].filter((k) => !oldKeys.has(k)).length;
+  const persistentN = [...newKeys].filter((k) => oldKeys.has(k)).length;
+  const totalOld = (prevAudit.results || []).reduce((a, r) => a + (r.issues || []).length, 0);
+  const totalNew = (data.results || []).reduce((a, r) => a + (r.issues || []).length, 0);
+  const delta = data.score - prevAudit.score;
+  const cats = [...new Set([...Object.keys(prevAudit.summary || {}), ...Object.keys(data.summary || {})])];
+  const catRows = cats.map((c) => `<tr><td>${esc(c)}</td><td>${(prevAudit.summary || {})[c] || 0}</td><td>${(data.summary || {})[c] || 0}</td></tr>`).join('');
+  evolution = `<h2>📈 Evolución desde la auditoría anterior</h2><p>Puntuación: <b>${prevAudit.score}/100 → ${data.score}/100 (${delta > 0 ? '+' : ''}${delta})</b> · Avisos: ${totalOld} → ${totalNew}</p>${cats.length ? `<table><tr><th>Categoría</th><th>Antes</th><th>Ahora</th></tr>${catRows}</table>` : ''}<p>✅ Se resolvieron <b>${resolvedN}</b> aviso(s) · 🆕 Aparecieron <b>${addedN}</b> nuevo(s) · 🔁 Siguen <b>${persistentN}</b> de la pasada anterior.</p>`;
+}
+
 const html = `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -88,6 +115,7 @@ ${summaryLine}<table><tr><th></th><th>Comprobación</th><th>Categoría / detalle
 ${rows}
 </table>
 ${monitor ? `<h2>📡 Estado según el monitor</h2><p>Comprobaciones registradas: <b>${monitor.total}</b></p><table><tr><th>Sitio</th><th>Uptime</th><th>Incidencias</th></tr>${Object.entries(monitor.byUrl).map(([u, s]) => `<tr><td>${esc(u)}</td><td>${s.total ? Math.round((s.ok / s.total) * 100) : '—'}%</td><td>${s.down}</td></tr>`).join('')}</table>${monitor.incidents.length ? `<p>Últimas incidencias:</p><ul>${monitor.incidents.map((i) => `<li>${esc(i.at || '')} — ${esc(i.name || i.url || '')} ${i.status ? '(HTTP ' + i.status + ')' : '(sin respuesta)'}</li>`).join('')}</ul>` : '<p>Sin incidencias registradas. ✅</p>'}` : `<h2>📡 Monitorización</h2><p>Sin datos de monitorización todavía: este informe se ha generado solo con la auditoría de la web. Activa el monitor (módulo 7) para registrar la disponibilidad del sitio y recibir alertas ante caídas.</p>`}
+${evolution}
 ${(() => {
   const totalBytes = (data.results || []).reduce((a, r) => a + (r.bytes || 0), 0);
   if (!totalBytes) return '';

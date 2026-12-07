@@ -200,6 +200,21 @@ En la web (pestaña **12**) cargas los archivos de tu proyecto, ves el estado de
 
 ---
 
+### 📊 Comparativa y frescura — `scripts/audit-diff.js`
+
+Para revisiones periódicas: compara dos informes del auditor (el actual y el anterior) y detecta artefactos que han quedado viejos tras los últimos cambios. Muestra la variación de puntuación y por categoría, las incidencias **resueltas / nuevas / persistentes** (identidad: página + categoría + mensaje normalizado), la **frescura** de informes, `sitemap.xml`, `llms.txt`, etc. frente al archivo del proyecto más reciente, y un **resumen para el cliente** en lenguaje de negocio:
+
+```bash
+node scripts/audit.js mi-proyecto --out informe-hoy
+node scripts/audit-diff.js informe-hoy.json informe-ayer.json --carpeta mi-proyecto --out comparativa
+# Y en el informe del cliente, la sección de evolución (pasa la auditoría anterior):
+node scripts/report.js informe-hoy.json informe-cliente.html informe-ayer.json
+```
+
+En la web (pestaña **13**) pegas ambos JSON y, si quieres, cargas los archivos del proyecto para ver la frescura.
+
+---
+
 ## 4. 🎨 Diseño anime-futurista: cómo personalizarlo
 
 Todo el estilo vive en **`css/styles.css`** con variables CSS. Cambia estos valores y toda la web se transforma:
@@ -240,6 +255,8 @@ node scripts/monitor.js sites/sites.json
 node scripts/report.js informe/informe.json informe-cliente.html
 # 10. O todo junto: cadena con puertas + ZIP de entrega
 node scripts/bundle.js mi-proyecto --url=https://tu-web.com
+# 11. En revisiones periódicas: comparar con la auditoría anterior
+node scripts/audit-diff.js informe.json informe-anterior.json --carpeta mi-proyecto
 ```
 
 ## 7. 📡 Novedades 2026 (investigación aplicada)

@@ -459,6 +459,58 @@ async function main() {
   ok(webBundle.includes('panel-bundle') && webBundle.includes('12 · Paquete'), 'web: pestaña y panel del módulo 12 presentes');
   ok(read(path.join(ROOT, 'README.md')).includes('bundle.js'), 'README: módulo 12 documentado');
 
+  // ---------- Módulo 13: comparativa y frescura ----------
+  section('📊 13 · Comparativa y frescura');
+  const diffOld = path.join(TMP, 'audit-old.json');
+  const diffNew = path.join(TMP, 'audit-new.json');
+  fs.writeFileSync(diffOld, JSON.stringify({
+    generatedAt: '2026-11-01T10:00:00.000Z', pages: 1, score: 60,
+    summary: { accesibilidad: 2, rendimiento: 0, seo: 1, 'buenas-practicas': 0 },
+    results: [{ file: '/tmp/proy/index.html', bytes: 100, issues: [
+      { category: 'accesibilidad', message: 'Imagen sin atributo alt: <img src="a.jpg">' },
+      { category: 'accesibilidad', message: 'Imagen sin atributo alt: <img src="b.jpg">' },
+      { category: 'seo', message: 'Falta la meta descripción.' },
+    ] }],
+  }));
+  fs.writeFileSync(diffNew, JSON.stringify({
+    generatedAt: '2026-12-01T10:00:00.000Z', pages: 1, score: 90,
+    summary: { accesibilidad: 1, rendimiento: 0, seo: 2, 'buenas-practicas': 0 },
+    results: [{ file: '/tmp/proy/index.html', bytes: 120, issues: [
+      { category: 'accesibilidad', message: 'Imagen sin atributo alt: <img src="a.jpg">' },
+      { category: 'seo', message: 'Falta la meta descripción.' },
+      { category: 'seo', message: 'Falta el enlace canonical (rel="canonical").' },
+    ] }],
+  }));
+  const diffRun = run([path.join(ROOT, 'scripts/audit-diff.js'), diffNew, diffOld]);
+  ok(diffRun.status === 0 && diffRun.out.includes('60 → 90'), 'diff: variación de puntuación 60 → 90');
+  ok(diffRun.out.includes('Resueltas (1)') && diffRun.out.includes('b.jpg') && diffRun.out.includes('Nuevas (1)') && diffRun.out.includes('canonical') && diffRun.out.includes('Persistentes (2)'), 'diff: resueltas/nuevas/persistentes bien clasificadas');
+  ok(diffRun.out.includes('subió de 60 a 90'), 'diff: resumen para el cliente en lenguaje de negocio');
+  const diffJsonRun = run([path.join(ROOT, 'scripts/audit-diff.js'), diffNew, diffOld, '--json']);
+  let diffJson = null;
+  try { diffJson = JSON.parse(diffJsonRun.out.slice(diffJsonRun.out.indexOf('{'))); } catch { /* se marca abajo */ }
+  ok(diffJson && diffJson.scoreDelta === 30 && diffJson.resueltas.length === 1 && diffJson.nuevas.length === 1, '--json: informe parseable con scoreDelta');
+  const diffSingle = run([path.join(ROOT, 'scripts/audit-diff.js'), diffNew]);
+  ok(diffSingle.status === 0 && diffSingle.out.includes('Sin auditoría anterior'), 'sin informe anterior: aviso claro, no crashea');
+  const diffMd = path.join(TMP, 'comparativa.md');
+  const diffOutRun = run([path.join(ROOT, 'scripts/audit-diff.js'), diffNew, diffOld, '--out', diffMd]);
+  ok(diffOutRun.status === 0 && exists(diffMd) && read(diffMd).includes('Comparativa de auditorías'), '--out genera informe Markdown');
+  const freshDir = path.join(TMP, 'diff-fresh'); fs.mkdirSync(freshDir, { recursive: true });
+  fs.writeFileSync(path.join(freshDir, 'index.html'), '<html lang="es"><head><title>Demo</title></head><body><h1>Demo</h1></body></html>');
+  fs.writeFileSync(path.join(freshDir, 'sitemap.xml'), '<urlset></urlset>');
+  fs.writeFileSync(path.join(freshDir, 'llms.txt'), '# Demo\n');
+  const tenDaysAgo = new Date(Date.now() - 10 * 86400000);
+  fs.utimesSync(path.join(freshDir, 'sitemap.xml'), tenDaysAgo, tenDaysAgo);
+  const freshRun = run([path.join(ROOT, 'scripts/audit-diff.js'), diffNew, diffOld, '--carpeta', freshDir]);
+  ok(freshRun.status === 0 && freshRun.out.includes('sitemap.xml') && freshRun.out.includes('desactualizado'), 'frescura: sitemap anterior a los cambios → desactualizado');
+  ok(freshRun.out.includes('llms.txt') && freshRun.out.includes('fresco'), 'frescura: llms.txt reciente → fresco');
+  const diffMissing = run([path.join(ROOT, 'scripts/audit-diff.js'), path.join(TMP, 'no-existe.json')]);
+  ok(diffMissing.status === 1 && diffMissing.out.includes('No se pudo leer'), 'informe inexistente: error claro sin stack trace');
+  const evoHtml = path.join(TMP, 'informe-evolucion.html');
+  const evoRun = run([path.join(ROOT, 'scripts/report.js'), diffNew, evoHtml, diffOld]);
+  ok(evoRun.status === 0 && exists(evoHtml) && read(evoHtml).includes('Evolución desde la auditoría anterior') && read(evoHtml).includes('60/100 → 90/100'), 'report.js: sección Evolución con la auditoría anterior');
+  ok(webBundle.includes('panel-diff') && webBundle.includes('13 · Comparar'), 'web: pestaña y panel del módulo 13 presentes');
+  ok(read(path.join(ROOT, 'README.md')).includes('audit-diff.js'), 'README: módulo 13 documentado');
+
   // ---------- Coherencia web ↔ CLI ----------
   section('🌐 Coherencia web ↔ CLI');
   const index = read(path.join(ROOT, 'index.html'));
