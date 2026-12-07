@@ -47,11 +47,13 @@ node scripts/component.js TarjetaProducto
 node scripts/md-to-html.js contenido dist
 node scripts/monitor.js sites/sites.json
 node scripts/report.js informe/informe.json informe-cliente.html
+node scripts/ai-ready.js mi-proyecto --url=https://tu-web.com --inject --speculation
+node scripts/link-check.js mi-proyecto --strict
 ```
 
 ---
 
-## 3. Los 8 módulos, uno a uno
+## 3. Los 10 módulos, uno a uno
 
 ### 1️⃣ Generador de proyectos — `scripts/scaffold.js`
 
@@ -145,6 +147,31 @@ En la web (pestaña **8**) rellenas cliente, proyecto y puntuaciones con desliza
 
 ---
 
+### 9️⃣ IA Ready + Velocidad Instantánea — `scripts/ai-ready.js`
+
+Prepara la web para buscadores y agentes IA: genera un `llms.txt` curado (coherente con tu `robots.txt`, sin rutas sensibles) y datos estructurados Schema.org **sin inventar ningún dato** (WebSite/Organization en portada, BlogPosting en artículos, Product/Offer con precio real en tiendas), e inyecta Speculation Rules seguras (prefetch por defecto; prerender solo en la navegación principal):
+
+```bash
+node scripts/ai-ready.js mi-proyecto --url=https://tu-web.com --inject --speculation
+```
+
+En la web (pestaña **9**) rellenas nombre, URL y páginas, y descargas los archivos generados.
+
+---
+
+### 🔟 Verificador de enlaces y seguridad básica — `scripts/link-check.js`
+
+Red de seguridad pre-publicación: comprueba que los enlaces internos y activos (imágenes, CSS, JS) existan, que las anclas `#id` tengan destino, y avisa de `target="_blank"` sin `rel="noopener"`, esquemas `javascript:`/`data:`, recursos externos sin HTTPS o sin SRI (`integrity`), rutas absolutas dependientes de la base (GitHub Pages) y archivos sensibles (`.env`, claves, backups, logs) en la carpeta a publicar:
+
+```bash
+node scripts/link-check.js mi-proyecto --out enlaces --strict
+node scripts/link-check.js mi-proyecto --external --base=/mi-proyecto
+```
+
+`--strict` también falla con avisos; `--external` comprueba las URLs externas con timeout (un 403 antibots es aviso cauteloso, no fallo). En la web (pestaña **10**) pegas el HTML y tu lista de archivos.
+
+---
+
 ## 4. 🎨 Diseño anime-futurista: cómo personalizarlo
 
 Todo el estilo vive en **`css/styles.css`** con variables CSS. Cambia estos valores y toda la web se transforma:
@@ -171,11 +198,15 @@ node scripts/scaffold.js landing mi-proyecto
 node scripts/audit.js mi-proyecto --out informe
 # 3. Optimizar (con tus imágenes en assets/img/)
 node scripts/optimize-images.js assets/img dist/img
-# 4. Desplegar: push a main con el deploy.yml en .github/workflows/
+# 4. Preparar para IA (llms.txt + JSON-LD + navegación instantánea)
+node scripts/ai-ready.js mi-proyecto --url=https://tu-web.com --inject --speculation
+# 5. Verificar enlaces y seguridad antes de publicar
+node scripts/link-check.js mi-proyecto --strict
+# 6. Desplegar: push a main con el deploy.yml en .github/workflows/
 git add . && git commit -m "🚀 Mi web del futuro" && git push
-# 5. Vigilar
+# 7. Vigilar
 node scripts/monitor.js sites/sites.json
-# 6. Informar al cliente
+# 8. Informar al cliente
 node scripts/report.js informe/informe.json informe-cliente.html
 ```
 
@@ -202,9 +233,10 @@ node scripts/report.js informe/informe.json informe-cliente.html
 ## 6. Limitaciones conocidas
 
 - **Auditor:** heurísticas básicas; no sustituye a Lighthouse ni a una auditoría completa de accesibilidad.
+- **Verificador de enlaces:** reglas estáticas pre-publicación; no es un escáner de penetración ni revisa cabeceras del servidor. Los enlaces externos solo se comprueban con `--external`.
 - **Optimizador (terminal):** requiere `npm install` antes de ejecutarse (paquete `sharp`).
 - **Monitor:** las alertas Slack requieren `SLACK_WEBHOOK_URL`; las de correo están pendientes.
-- **Pipeline:** GitHub Pages requiere activar *Settings → Pages → Source → GitHub Actions*.
+- **Pipeline:** GitHub Pages requiere activar *Settings → Pages → Source → GitHub Actions* (ya activado en este repo).
 
 ---
 
