@@ -1,5 +1,13 @@
 # 📝 Notas de versión — Urukais KLick
 
+## 🚀 v1.4.0 — Módulo 12: Paquete de entrega (en preparación)
+
+- **Nuevo módulo 12** (`scripts/bundle.js` + pestaña web «12 · Paquete»): cadena pre-publicación completa en un solo comando — auditoría (puerta `--fail-under=50`) → enlaces `--strict` (puerta: 0 rotos/avisos) → IA Ready → sitemap/robots → informe de cliente → ZIP de entrega con `bundle-report.json`. ZIP STORE propio, sin dependencias.
+- **Seguridad por diseño:** el paquete nunca incluye `node_modules/`, `.git/` ni archivos sensibles (`.env`, claves, logs, backups); los excluye y los lista en el resumen y en el informe del paquete.
+- **Opciones:** `--force` (empaquetar pese a puertas en rojo), `--skip=audit,links,ai,seo,report`, `--dry-run` (solo puertas y plan), `--out` (con `=` o espacio) y `--url` para el sitemap.
+- **Web:** cargas los archivos del proyecto, ves el estado de cada puerta en vivo y descargas el ZIP (con sitemap/robots si indicas la URL).
+- **Corrección en scaffold:** el canonical de la plantilla pasa de `/` a `index.html` (ruta relativa), para que un proyecto recién creado supere la puerta estricta de enlaces y funcione en hosting de subcarpeta (GitHub Pages).
+
 ## 🚀 v1.3.0 — Módulo 11: Sitemap y robots.txt (en preparación)
 
 - **Nuevo módulo 11** (`scripts/seo-files.js` + pestaña web «11 · SEO»): genera `sitemap.xml` (URLs reales normalizadas —raíz `/`, subcarpetas `/dir/`, páginas `/ruta.html`— con `<lastmod>` de la fecha real de cada archivo) y `robots.txt` (`Allow: /` general + `Disallow:` en rutas sensibles + línea `Sitemap:`), en sintonía con el `llms.txt` del módulo 9. Excluye `404.html`, informes y rutas utilitarias/sensibles; la URL canónica se infiere de `structured-data.json`/`llms.txt` si no se pasa `--url`. Opciones: `--dry-run`, `--out <dir>` y `--exclude=<lista>`.

@@ -186,6 +186,20 @@ En la web (pestaña **11**) pegas tu URL y la lista de páginas.
 
 ---
 
+### 📦 Paquete de entrega — `scripts/bundle.js`
+
+El «KLick» final: encadena las puertas de publicación y empaqueta el resultado en un ZIP listo para entregar (sin dependencias: ZIP STORE propio). Orden: **auditoría** (puerta: ≥ `--fail-under=50`) → **enlaces `--strict`** (puerta: 0 rotos y 0 avisos) → **IA Ready** (`llms.txt` + `structured-data.json`) → **sitemap/robots** → **informe de cliente** (cruzado con el monitor si hay historial) → **ZIP** con `bundle-report.json`. Nunca incluye `node_modules/`, `.git/` ni archivos sensibles (`.env`, claves, logs, backups): los excluye y los lista. `--force` empaqueta aunque una puerta esté en rojo; `--skip=audit,links,ai,seo,report` salta pasos; `--dry-run` solo evalúa las puertas y muestra el plan:
+
+```bash
+node scripts/bundle.js mi-proyecto --url=https://tu-web.com
+node scripts/bundle.js mi-proyecto --dry-run          # puertas sin escribir nada
+node scripts/bundle.js mi-proyecto --force --out=entrega.zip
+```
+
+En la web (pestaña **12**) cargas los archivos de tu proyecto, ves el estado de cada puerta y descargas el paquete al momento.
+
+---
+
 ## 4. 🎨 Diseño anime-futurista: cómo personalizarlo
 
 Todo el estilo vive en **`css/styles.css`** con variables CSS. Cambia estos valores y toda la web se transforma:
@@ -224,6 +238,8 @@ git add . && git commit -m "🚀 Mi web del futuro" && git push
 node scripts/monitor.js sites/sites.json
 # 9. Informar al cliente
 node scripts/report.js informe/informe.json informe-cliente.html
+# 10. O todo junto: cadena con puertas + ZIP de entrega
+node scripts/bundle.js mi-proyecto --url=https://tu-web.com
 ```
 
 ## 7. 📡 Novedades 2026 (investigación aplicada)
