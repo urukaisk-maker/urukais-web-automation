@@ -2,8 +2,8 @@
 
 ## 🚀 v1.2.0 — Módulo 10: Verificador de enlaces (en preparación)
 
-- **Nuevo módulo 10** (`scripts/link-check.js` + pestaña web «10 · Enlaces»): detecta enlaces internos y activos rotos (imágenes, CSS, JS), anclas `#id` sin destino, `target="_blank"` sin `rel="noopener"` y recursos externos sin HTTPS. CLI con `--out` (JSON), `--dry-run` y código de salida 1 si hay rotos (apto para pipelines); versión web para pegar HTML y comprobar al instante.
-- **Sin solapamientos:** rendimiento/CWV/accesibilidad siguen en el auditor (módulo 2), imágenes en el 3, informes en el 8 e IA/Speculation en el 9.
+- **Nuevo módulo 10** (`scripts/link-check.js` + pestaña web «10 · Enlaces»): verificador de integridad de rutas/enlaces e higiene básica de seguridad. Detecta destinos internos inexistentes (páginas, imágenes, CSS, JS, `action`), anclas `#id` sin destino, rutas absolutas dependientes de la base (`--base=/subcarpeta` en GitHub Pages), esquemas peligrosos (`javascript:`/`data:`), `target="_blank"` sin `rel="noopener"`, recursos externos sin HTTPS y scripts/estilos externos sin SRI (`integrity`). Escaneo de archivos sensibles (`.env`, claves, `.bak`, logs, `node_modules`/`.git`) antes de publicar. Opciones: `--out` (JSON/MD/HTML), `--json`, `--strict` (falla también con avisos), `--external` (comprobación externa con timeout y cautela ante antibots) y `--dry-run`. Versión web para pegar HTML y comprobar al instante.
+- **Sin solapamientos:** rendimiento/CWV/accesibilidad siguen en el auditor (módulo 2), imágenes en el 3, informes en el 8 e IA/Speculation en el 9. Este módulo no es un escáner de penetración: son reglas estáticas rápidas pre-publicación.
 
 ## 🚀 v1.1.0 — 2026-12-06 — Módulo 9 IA Ready publicado
 

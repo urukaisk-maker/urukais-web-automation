@@ -329,7 +329,7 @@ async function main() {
   const lkRun = run([path.join(ROOT, 'scripts/link-check.js'), lkDir, '--out', path.join(TMP, 'inf-links')]);
   const lk = JSON.parse(read(path.join(TMP, 'inf-links.json')));
   ok(lkRun.status === 1 && lk.broken === 4, `link-check detecta 4 rotos y sale con código 1 (rotos=${lk.broken})`);
-  ok(lk.warnings === 2, `link-check: 2 avisos de seguridad (http + noopener), hay ${lk.warnings}`);
+  ok(lk.warnings === 3, `link-check: 3 avisos (http + noopener + ruta absoluta), hay ${lk.warnings}`);
   const lkCleanDir = path.join(TMP, 'linkcheck-clean'); fs.mkdirSync(lkCleanDir, { recursive: true });
   fs.writeFileSync(path.join(lkCleanDir, 'index.html'), '<html lang="es"><head><title>Limpio</title></head><body><a href="https://example.com" target="_blank" rel="noopener">ok</a></body></html>');
   const lkClean = run([path.join(ROOT, 'scripts/link-check.js'), lkCleanDir]);
@@ -339,6 +339,39 @@ async function main() {
   const webLinks = read(path.join(ROOT, 'index.html')) + read(path.join(ROOT, 'js/app.js'));
   ok(webLinks.includes('panel-links') && webLinks.includes('10 · Enlaces'), 'web: pestaña y panel del módulo 10 presentes');
   ok(read(path.join(ROOT, 'README.md')).includes('link-check.js'), 'README: módulo 10 documentado');
+  const lk2Dir = path.join(TMP, 'linkcheck2'); fs.mkdirSync(lk2Dir, { recursive: true });
+  fs.writeFileSync(path.join(lk2Dir, '.env'), 'SECRET=1');
+  fs.writeFileSync(path.join(lk2Dir, 'clave.key'), 'fake');
+  fs.writeFileSync(path.join(lk2Dir, 'index.html'), '<html lang="es"><head><title>L2</title></head><body><h1 id="x">X</h1><a href="javascript:void(0)">j</a><a href="data:text/html;base64,QQ==">d</a><img src="data:image/png;base64,QQ==" alt="i"><script src="https://cdn.example.com/lib.js"></script><script src="https://cdn.example.com/ok.js" integrity="sha384-abc" crossorigin="anonymous"></script><a href="https://example.com" target="_blank">nr</a></body></html>');
+  const lk2Run = run([path.join(ROOT, 'scripts/link-check.js'), lk2Dir, '--out', path.join(TMP, 'inf-links2')]);
+  const lk2 = JSON.parse(read(path.join(TMP, 'inf-links2.json')));
+  ok(lk2Run.status === 0 && lk2.broken === 0 && lk2.warnings === 6 && lk2.sensitive.length === 2, `link-check v2: js/data/SRI/noopener + 2 sensibles = 6 avisos, exit 0 (avisos=${lk2.warnings}, sensibles=${lk2.sensitive.length})`);
+  const lk2Strict = run([path.join(ROOT, 'scripts/link-check.js'), lk2Dir, '--strict']);
+  ok(lk2Strict.status === 1, 'link-check --strict: los avisos también hacen fallar (exit 1)');
+  const lk2Json = run([path.join(ROOT, 'scripts/link-check.js'), lk2Dir, '--json']);
+  ok(lk2Json.status === 0 && JSON.parse(lk2Json.out).warnings === 6, 'link-check --json: JSON por stdout parseable');
+  const lk4Dir = path.join(TMP, 'linkcheck4'); fs.mkdirSync(lk4Dir, { recursive: true });
+  fs.writeFileSync(path.join(lk4Dir, 'abs.html'), '<html lang="es"><head><title>A</title></head><body><h1>A</h1></body></html>');
+  fs.writeFileSync(path.join(lk4Dir, 'index.html'), '<html lang="es"><head><title>B</title></head><body><a href="/base/abs.html">abs</a></body></html>');
+  const lk4NoBase = run([path.join(ROOT, 'scripts/link-check.js'), lk4Dir, '--out', path.join(TMP, 'inf-links4')]);
+  const lk4 = JSON.parse(read(path.join(TMP, 'inf-links4.json')));
+  ok(lk4NoBase.status === 1 && lk4.broken === 1, 'ruta absoluta sin --base: se marca rota (apunta fuera del proyecto)');
+  const lk4Base = run([path.join(ROOT, 'scripts/link-check.js'), lk4Dir, '--base=/base']);
+  ok(lk4Base.status === 0, 'ruta absoluta con --base=/base: resuelve y pasa');
+  const srv = require('http').createServer((req, res) => {
+    if (req.url === '/ok') { res.writeHead(200); res.end('ok'); }
+    else if (req.url === '/gone') { res.writeHead(404); res.end(); }
+    else if (req.url === '/blocked') { res.writeHead(403); res.end(); }
+    else { res.writeHead(500); res.end(); }
+  });
+  await new Promise((res) => srv.listen(0, '127.0.0.1', res));
+  const lk3Dir = path.join(TMP, 'linkcheck3'); fs.mkdirSync(lk3Dir, { recursive: true });
+  const lkPort = srv.address().port;
+  fs.writeFileSync(path.join(lk3Dir, 'index.html'), `<html lang="es"><head><title>E</title></head><body><a href="http://127.0.0.1:${lkPort}/ok">ok</a> <a href="http://127.0.0.1:${lkPort}/gone">gone</a> <a href="http://127.0.0.1:${lkPort}/blocked">blocked</a></body></html>`);
+  const lk3Run = await runAsync([path.join(ROOT, 'scripts/link-check.js'), lk3Dir, '--external', '--out', path.join(TMP, 'inf-links3')]);
+  srv.close();
+  const lk3 = JSON.parse(read(path.join(TMP, 'inf-links3.json')));
+  ok(lk3Run.status === 1 && lk3.broken === 1 && lk3.externalChecked === 3, `link-check --external: 404 roto, 403 aviso cauteloso (rotos=${lk3.broken}, comprobados=${lk3.externalChecked})`);
 
   // ---------- Coherencia web ↔ CLI ----------
   section('🌐 Coherencia web ↔ CLI');
