@@ -49,7 +49,7 @@ menuBtn?.addEventListener('click', ()=>{
   menuBtn.textContent=open?'✖':'☰';
 });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeMobileMenu(); });
-window.matchMedia('(min-width: 861px)').addEventListener?.('change', e=>{ if(e.matches) closeMobileMenu(); });
+window.matchMedia?.('(min-width: 861px)')?.addEventListener?.('change', e=>{ if(e.matches) closeMobileMenu(); });
 document.addEventListener('click', e=>{ const b=e.target.closest('[data-goto]'); if(b) go(b.dataset.goto); });
 
 /* ---------- Bot KLICK ---------- */

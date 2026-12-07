@@ -509,6 +509,9 @@ async function main() {
   const evoRun = run([path.join(ROOT, 'scripts/report.js'), diffNew, evoHtml, diffOld]);
   ok(evoRun.status === 0 && exists(evoHtml) && read(evoHtml).includes('Evolución desde la auditoría anterior') && read(evoHtml).includes('60/100 → 90/100'), 'report.js: sección Evolución con la auditoría anterior');
   ok(webBundle.includes('panel-diff') && webBundle.includes('13 · Comparar'), 'web: pestaña y panel del módulo 13 presentes');
+  const segAi = webBundle.slice(webBundle.indexOf('id="panel-ai"'), webBundle.indexOf('id="panel-links"'));
+  ok(segAi.includes('</section>'), 'regresión: panel-ai se cierra antes de panel-links (sin anidamiento)');
+  ok((webBundle.match(/id="panel-[a-z]+"/g) || []).length === 14, 'regresión: los 14 paneles existen al mismo nivel');
   ok(read(path.join(ROOT, 'README.md')).includes('audit-diff.js'), 'README: módulo 13 documentado');
 
   // ---------- Coherencia web ↔ CLI ----------

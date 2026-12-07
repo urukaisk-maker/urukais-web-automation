@@ -1,5 +1,12 @@
 # 📝 Notas de versión — Urukais KLick
 
+## 🚀 v1.5.3 — Hotfix: los paneles 10–13 vuelven a verse
+
+- **Causa raíz:** a `panel-ai` le faltaba su `</section>` de cierre, así que los paneles de Enlaces, SEO, Paquete y Comparativa quedaron **anidados dentro** de él e invisibles aunque se activaran. Añadido el cierre que faltaba: los 14 paneles son hermanos al mismo nivel (verificado por parser y por clic en navegador simulado: 14/14).
+- **Test de regresión:** la batería comprueba que `panel-ai` se cierra antes de `panel-links` y que hay exactamente 14 paneles.
+- **Endurecimiento menor:** `window.matchMedia?.(...)` con encadenamiento opcional.
+
+
 ## 🚀 v1.5.2 — Hotfix: barra de pestañas siempre alcanzable
 
 - **Últimas pestañas visibles:** la barra de módulos pasa a una sola fila deslizable con scrollbar visible y `min-width:0` (antes podía desbordar y cortar los últimos botones en ventanas estrechas). En móvil, el menú hamburguesa abierto ahora tiene alto máximo con scroll interno, para que ningún módulo quede bajo el pliegue.
