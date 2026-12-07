@@ -247,6 +247,11 @@ async function main() {
   ok(repHtml.includes('Estado según el monitor'), 'incluye sección del monitor');
   ok(repHtml.includes('Recomendaciones automáticas'), 'incluye recomendaciones automáticas');
   ok(/Uptime|%/.test(repHtml), 'muestra uptime/incidencias');
+  run([path.join(ROOT, 'scripts/report.js'), path.join(TMP, 'inf-clean.json'), path.join(TMP, 'rep-solo.html')]);
+  const repSolo = read(path.join(TMP, 'rep-solo.html'));
+  ok(repSolo.includes('Sin datos de monitorización todavía') && !repSolo.includes('NaN') && !repSolo.includes('undefined'), 'informe sin historial: monitor en estado vacío claro');
+  ok(repSolo.includes('@media print'), 'informe con estilos de impresión (@media print)');
+  ok(!repSolo.includes('<b>Proyecto:</b> /'), 'informe: proyecto sin ruta absoluta');
 
   // ---------- 8. Pipeline (estático; la validación real es la PR en GitHub) ----------
   section('🚀 8 · Pipeline de despliegue');

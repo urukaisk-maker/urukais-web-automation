@@ -32,19 +32,21 @@ let project = data.project || 'Proyecto web';
 let notes = data.notes || '';
 let rows = '';
 
+let summaryLine = '';
 if (Array.isArray(data.results)) {
   // Formato del auditor (módulo 2)
-  const first = data.results[0]?.file || project;
-  project = first;
-  const head = `<p><b>Puntuación:</b> ${data.score ?? '—'}/100 · <b>Páginas:</b> ${data.pages ?? data.results.length}</p>`;
-  rows =
-    head +
-    data.results.flatMap((r) =>
+  const refFile = ((data.results.find((r) => /(^|\/)index\.html$/i.test(r.file || '')) || data.results[0]) || {}).file || '';
+  const refDir = String(refFile).replace(/[\\/][^\\/]*$/, '');
+  const refBase = refDir.split(/[\\/]/).filter((x) => x && x !== '.').pop();
+  if (refBase) project = refBase;
+  const relFile = (f) => (refDir && String(f).startsWith(refDir) ? String(f).slice(refDir.length + 1) : f);
+  summaryLine = `<p><b>Puntuación:</b> ${data.score ?? '—'}/100 · <b>Páginas:</b> ${data.pages ?? data.results.length}</p>`;
+  rows = data.results.flatMap((r) =>
       r.issues.length
         ? r.issues.map(
-            (i) => `<tr><td>⚠️</td><td>${esc(r.file)}: ${esc(i.message)}</td><td>${esc(i.category)}</td></tr>`
+            (i) => `<tr><td>⚠️</td><td>${esc(relFile(r.file))}: ${esc(i.message)}</td><td>${esc(i.category)}</td></tr>`
           )
-        : [`<tr><td>✅</td><td>${esc(r.file)}: sin hallazgos</td><td>—</td></tr>`]
+        : [`<tr><td>✅</td><td>${esc(relFile(r.file))}: sin hallazgos</td><td>—</td></tr>`]
     ).join('\n');
 } else if (data.scores) {
   // Formato manual
@@ -77,15 +79,15 @@ const html = `<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Informe ${esc(project)} — Urukais KLick</title>
-<style>body{font-family:system-ui;max-width:820px;margin:2rem auto;padding:0 1rem;line-height:1.6;color:#221b4d}h1{color:#6d28d9}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:.5rem}.rbar{height:12px;background:#ede9fe;border-radius:99px}.rbar i{display:block;height:100%;background:linear-gradient(90deg,#22d3ee,#ec4899);border-radius:99px}</style>
+<style>body{font-family:system-ui;max-width:820px;margin:2rem auto;padding:0 1rem;line-height:1.6;color:#221b4d}h1{color:#6d28d9}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:.5rem}.rbar{height:12px;background:#ede9fe;border-radius:99px}.rbar i{display:block;height:100%;background:linear-gradient(90deg,#22d3ee,#ec4899);border-radius:99px}@media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{margin:0;padding:0;color:#000}h2{break-after:avoid}table{break-inside:avoid}}</style>
 </head>
 <body>
 <h1>📊 Informe de proyecto web</h1>
-<p><b>Cliente:</b> ${esc(client)}<br><b>Proyecto:</b> ${esc(project)}<br><b>Fecha:</b> ${new Date().toLocaleDateString('es-ES')}</p>
-<table><tr><th></th><th>Comprobación</th><th>Categoría / detalle</th></tr>
+<p>${data.client ? `<b>Cliente:</b> ${esc(client)}<br>` : ''}<b>Proyecto:</b> ${esc(project)}<br><b>Fecha:</b> ${new Date().toLocaleDateString('es-ES')}</p>
+${summaryLine}<table><tr><th></th><th>Comprobación</th><th>Categoría / detalle</th></tr>
 ${rows}
 </table>
-${monitor ? `<h2>📡 Estado según el monitor</h2><p>Comprobaciones registradas: <b>${monitor.total}</b></p><table><tr><th>Sitio</th><th>Uptime</th><th>Incidencias</th></tr>${Object.entries(monitor.byUrl).map(([u, s]) => `<tr><td>${esc(u)}</td><td>${s.total ? Math.round((s.ok / s.total) * 100) : '—'}%</td><td>${s.down}</td></tr>`).join('')}</table>${monitor.incidents.length ? `<p>Últimas incidencias:</p><ul>${monitor.incidents.map((i) => `<li>${esc(i.at || '')} — ${esc(i.name || i.url || '')} ${i.status ? '(HTTP ' + i.status + ')' : '(sin respuesta)'}</li>`).join('')}</ul>` : '<p>Sin incidencias registradas. ✅</p>'}` : ''}
+${monitor ? `<h2>📡 Estado según el monitor</h2><p>Comprobaciones registradas: <b>${monitor.total}</b></p><table><tr><th>Sitio</th><th>Uptime</th><th>Incidencias</th></tr>${Object.entries(monitor.byUrl).map(([u, s]) => `<tr><td>${esc(u)}</td><td>${s.total ? Math.round((s.ok / s.total) * 100) : '—'}%</td><td>${s.down}</td></tr>`).join('')}</table>${monitor.incidents.length ? `<p>Últimas incidencias:</p><ul>${monitor.incidents.map((i) => `<li>${esc(i.at || '')} — ${esc(i.name || i.url || '')} ${i.status ? '(HTTP ' + i.status + ')' : '(sin respuesta)'}</li>`).join('')}</ul>` : '<p>Sin incidencias registradas. ✅</p>'}` : `<h2>📡 Monitorización</h2><p>Sin datos de monitorización todavía: este informe se ha generado solo con la auditoría de la web. Activa el monitor (módulo 7) para registrar la disponibilidad del sitio y recibir alertas ante caídas.</p>`}
 ${(() => {
   const totalBytes = (data.results || []).reduce((a, r) => a + (r.bytes || 0), 0);
   if (!totalBytes) return '';
