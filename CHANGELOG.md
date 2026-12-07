@@ -1,5 +1,10 @@
 # 📝 Notas de versión — Urukais KLick
 
+## 🚀 v1.5.2 — Hotfix: barra de pestañas siempre alcanzable
+
+- **Últimas pestañas visibles:** la barra de módulos pasa a una sola fila deslizable con scrollbar visible y `min-width:0` (antes podía desbordar y cortar los últimos botones en ventanas estrechas). En móvil, el menú hamburguesa abierto ahora tiene alto máximo con scroll interno, para que ningún módulo quede bajo el pliegue.
+
+
 ## 🚀 v1.5.1 — Hotfix: assets versionados anti-caché
 
 - **Caché mixta resuelta:** `index.html` referencia `css/styles.css?v=1.5.1` y `js/app.js?v=1.5.1`. Sin esto, el navegador podía servir el HTML nuevo con el JS/CSS viejos en caché (la pestaña 13 se veía pero no respondía). Al cambiar la versión en cada release, el navegador siempre descarga el conjunto coherente. *Recordatorio de mantenimiento: subir el `?v=` en cada release.*
