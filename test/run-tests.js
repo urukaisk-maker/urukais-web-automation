@@ -412,6 +412,53 @@ async function main() {
   ok(webSeo.includes('panel-seo') && webSeo.includes('11 · SEO'), 'web: pestaña y panel del módulo 11 presentes');
   ok(read(path.join(ROOT, 'README.md')).includes('seo-files.js'), 'README: módulo 11 documentado');
 
+  // ---------- Módulo 12: paquete de entrega ----------
+  section('📦 12 · Paquete de entrega');
+  const zipMap = (file) => {
+    const buf = fs.readFileSync(file); const map = {}; let off = 0;
+    while (off + 30 <= buf.length && buf.readUInt32LE(off) === 0x04034b50) {
+      const comp = buf.readUInt32LE(off + 18), nl = buf.readUInt16LE(off + 26), xl = buf.readUInt16LE(off + 28);
+      map[buf.toString('utf8', off + 30, off + 30 + nl)] = buf.subarray(off + 30 + nl + xl, off + 30 + nl + xl + comp);
+      off += 30 + nl + xl + comp;
+    }
+    return map;
+  };
+  const mkGood = (name) => {
+    const d = path.join(TMP, name);
+    const sc = run([path.join(ROOT, 'scripts/scaffold.js'), 'tienda', d, '--ai-ready']);
+    if (sc.status !== 0) throw new Error('scaffold para bundle falló: ' + sc.out);
+    fs.writeFileSync(path.join(d, '.env'), 'SECRETO=12345\n');
+    return d;
+  };
+  const goodDir = mkGood('bundle-good');
+  const goodZip = path.join(TMP, 'good-bundle.zip');
+  const bundleDry = run([path.join(ROOT, 'scripts/bundle.js'), goodDir, '--url=https://demo.local', '--dry-run', '--out=' + goodZip]);
+  ok(bundleDry.status === 0 && bundleDry.out.includes('Dry-run') && !exists(goodZip), '--dry-run evalúa puertas sin escribir el ZIP');
+  const bundleFull = run([path.join(ROOT, 'scripts/bundle.js'), goodDir, '--url=https://demo.local', '--out=' + goodZip]);
+  ok(bundleFull.status === 0 && exists(goodZip), 'bundle completo genera el ZIP (exit 0)');
+  const bundleEntries = exists(goodZip) ? zipMap(goodZip) : {};
+  ok(['index.html', '404.html', 'llms.txt', 'structured-data.json', 'sitemap.xml', 'robots.txt', 'informe-cliente.html', 'bundle-report.json'].every((n) => bundleEntries[n]), 'el ZIP incluye proyecto + llms + sitemap/robots + informe + reporte');
+  ok(!bundleEntries['.env'] && bundleFull.out.includes('Excluidos'), 'el ZIP excluye .env (sensible) y lo avisa');
+  let bundleReport = null;
+  try { bundleReport = JSON.parse(bundleEntries['bundle-report.json'].toString('utf8')); } catch { /* se marca abajo */ }
+  ok(bundleReport && bundleReport.steps && bundleReport.steps.audit.score >= 50 && bundleReport.steps.links.ok, 'bundle-report.json: puertas audit/enlaces en verde');
+  const badBundleDir = path.join(TMP, 'bundle-bad'); fs.mkdirSync(badBundleDir, { recursive: true });
+  fs.writeFileSync(path.join(badBundleDir, 'index.html'), '<html><head><title>x</title><script src="app.js"></script></head><body><a href="fantasma.html">ir</a><img src="foto.jpg"><div onclick="hacer()">pulsa</div></body></html>');
+  const badZip = path.join(TMP, 'bad-bundle.zip');
+  const gated = run([path.join(ROOT, 'scripts/bundle.js'), badBundleDir, '--out=' + badZip]);
+  ok(gated.status === 1 && !exists(badZip), 'puerta cerrada: proyecto roto → exit 1 sin ZIP');
+  const forced = run([path.join(ROOT, 'scripts/bundle.js'), badBundleDir, '--force', '--out=' + badZip]);
+  ok(forced.status === 0 && exists(badZip), '--force empaqueta pese a la puerta en rojo');
+  const skipDir = mkGood('bundle-skip');
+  const skipZip = path.join(TMP, 'skip-bundle.zip');
+  const skipped = run([path.join(ROOT, 'scripts/bundle.js'), skipDir, '--url=https://demo.local', '--skip=report', '--out=' + skipZip]);
+  ok(skipped.status === 0 && exists(skipZip) && !zipMap(skipZip)['informe-cliente.html'], '--skip=report: el ZIP no incluye informe de cliente');
+  const bundleNoDir = run([path.join(ROOT, 'scripts/bundle.js'), path.join(TMP, 'no-existe-bundle')]);
+  ok(bundleNoDir.status === 1 && bundleNoDir.out.includes('No se encontró la carpeta'), 'carpeta inexistente: error claro sin stack trace');
+  const webBundle = read(path.join(ROOT, 'index.html'));
+  ok(webBundle.includes('panel-bundle') && webBundle.includes('12 · Paquete'), 'web: pestaña y panel del módulo 12 presentes');
+  ok(read(path.join(ROOT, 'README.md')).includes('bundle.js'), 'README: módulo 12 documentado');
+
   // ---------- Coherencia web ↔ CLI ----------
   section('🌐 Coherencia web ↔ CLI');
   const index = read(path.join(ROOT, 'index.html'));

@@ -24,6 +24,7 @@ const BOT_MSGS={
   ai:'«Con llms.txt + JSON-LD los agentes IA te indexan sin alucinaciones. Y con Speculation Rules, navegar es instantáneo. 🤖»',
   links:'«Un enlace roto es un cliente perdido: comprueba antes de publicar. 🔗»',
   seo:'«Sitemap para Google, llms.txt para la IA: que te encuentren en todas partes. 🗺️»',
+  bundle:'«Cadena completa y a publicar: auditoría, enlaces, IA y SEO en verde antes del ZIP. 📦»',
 };
 function go(tab){
   closeMobileMenu();
@@ -666,6 +667,94 @@ $$('#panel-seo [data-st]').forEach((b) => b.addEventListener('click', () => {
 $('#seo-copy')?.addEventListener('click', () => copyText(seoCurrent.text));
 $('#seo-download')?.addEventListener('click', () => download(seoCurrent.name, seoCurrent.text));
 buildSeoFiles();
+
+/* ---------- 12 · PAQUETE DE ENTREGA ---------- */
+let bundleFiles = []; // [{name, content}]
+$('#bundle-files')?.addEventListener('change', async (e) => {
+  bundleFiles = [];
+  for (const f of e.target.files) bundleFiles.push({ name: f.webkitRelativePath || f.name, content: await f.text() });
+  $('#bundle-count').textContent = bundleFiles.length ? `✔ ${bundleFiles.length} archivo(s) cargado(s).` : '';
+});
+const BUNDLE_SENSITIVE = (base) => (/^\.env($|\.)/.test(base) && base !== '.env.example') || /\.(key|pem|p12|pfx|bak|orig|log)$/i.test(base) || /^id_(rsa|ed25519|ecdsa|dsa)/i.test(base);
+function runBundleWeb() {
+  const result = $('#bundle-result');
+  if (!bundleFiles.length) { result.innerHTML = '<p class="hint">⚠️ Primero carga los archivos de tu proyecto.</p>'; return; }
+  const force = $('#bundle-force').checked;
+  const clean = (n) => n.replace(/^\.\//, '');
+  const names = bundleFiles.map((f) => clean(f.name));
+  const nameSet = new Set(names);
+  const htmls = bundleFiles.filter((f) => /\.html?$/i.test(f.name));
+  // Puerta 1 · auditoría (la peor página manda, como el informe global de la CLI)
+  let auditScore = 100, auditWorst = '';
+  for (const f of htmls) { const s = runAudit(f.content).score; if (s < auditScore) { auditScore = s; auditWorst = f.name; } }
+  const auditOk = auditScore >= 50;
+  // Puerta 2 · enlaces (escaneo ligero sobre el conjunto de archivos cargados)
+  const broken = [], warns = [];
+  for (const f of htmls) {
+    const ids = new Set([...f.content.matchAll(/\bid\s*=\s*["']([^"']+)["']/gi)].map((m) => m[1]));
+    const tagRe = /<(a|link|img|script|iframe|source|form)\b[^>]*>/gi; let m;
+    while ((m = tagRe.exec(f.content))) {
+      const tag = m[1].toLowerCase(), attrs = m[0];
+      const get = (n) => (attrs.match(new RegExp(n + '\\s*=\\s*["\']([^"\']*)["\']', 'i')) || [])[1] || '';
+      const ref = (tag === 'form' ? get('action') : get('href') || get('src')).trim();
+      if (!ref) continue;
+      if (tag === 'a' && /_blank/i.test(get('target')) && !/\bnoopener\b/i.test(get('rel'))) warns.push(`${f.name} → ${ref}: sin rel="noopener"`);
+      if (/^javascript:/i.test(ref)) { warns.push(`${f.name} → ${ref}: esquema javascript:`); continue; }
+      if (/^data:/i.test(ref)) { if (!((tag === 'img' || (tag === 'link' && /icon/i.test(get('rel')))) && /^data:image\//i.test(ref))) warns.push(`${f.name} → ${ref}: esquema data:`); continue; }
+      if (/^(mailto:|tel:)/i.test(ref)) continue;
+      if (ref.startsWith('#')) { if (ref.length > 1 && !ids.has(ref.slice(1))) broken.push(`${f.name} → ${ref}: ancla sin destino`); continue; }
+      if (/^(https?:)?\/\//i.test(ref)) { if (/^http:\/\//i.test(ref)) warns.push(`${f.name} → ${ref}: externo por HTTP`); continue; }
+      const p = (ref.split('#')[0].split('?')[0] || '').replace(/^\.\//, '');
+      if (!p) continue;
+      if (ref.startsWith('/')) { warns.push(`${f.name} → ${ref}: ruta absoluta`); continue; }
+      if (!nameSet.has(p) && !nameSet.has(p.replace(/\/$/, '') + '/index.html')) broken.push(`${f.name} → ${ref}: destino fuera del paquete`);
+    }
+  }
+  const linksOk = broken.length === 0 && warns.length === 0;
+  const excluded = names.filter((n) => BUNDLE_SENSITIVE(n.split('/').pop()));
+  // SEO (módulo 11) si hay URL
+  const base = ($('#bundle-url').value || '').trim().replace(/\/+$/, '');
+  let seoFiles = [];
+  if (base && htmls.length) {
+    const SENS = /(404|login|logout|sign-?in|sign-?up|register|registro|cart|carrito|checkout|admin|dashboard|privado|private|draft|borrador|api)/i;
+    const incl = [], excl = [];
+    for (const f of htmls) {
+      const rel = clean(f.name), bn = rel.split('/').pop();
+      if (bn === '404.html' || bn === 'informe-cliente.html' || SENS.test(rel)) { excl.push(rel); continue; }
+      incl.push(rel === 'index.html' ? base + '/' : rel.endsWith('/index.html') ? base + '/' + rel.slice(0, -'index.html'.length) : base + '/' + rel);
+    }
+    incl.sort();
+    const today = new Date().toISOString().slice(0, 10);
+    const escX = (v) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${incl.map((u) => `  <url>\n    <loc>${escX(u)}</loc>\n    <lastmod>${today}</lastmod>\n  </url>`).join('\n')}\n</urlset>`;
+    const disallows = [...new Set(['/admin/', '/api/', '/carrito/', '/checkout/', '/dashboard/', '/login', '/logout', '/privado/', '/private/', '/registro', ...excl.map((r) => '/' + r)])].sort();
+    const robots = `# Generado con Urukais KLick (scripts/seo-files.js)\nUser-agent: *\nAllow: /\n${disallows.map((d) => `Disallow: ${d}`).join('\n')}\n\nSitemap: ${base}/sitemap.xml`;
+    seoFiles = [{ name: 'sitemap.xml', content: sitemap }, { name: 'robots.txt', content: robots }];
+  }
+  const gatesOk = auditOk && linksOk;
+  const row = (ok, label, detail) => `<p>${ok ? '✔' : '✘'} <b>${label}</b> — ${detail}</p>`;
+  result.innerHTML =
+    row(auditOk, '🔍 Auditoría', htmls.length ? `peor página: ${esc(auditWorst)} con ${auditScore}/100 (umbral 50)` : 'sin páginas HTML cargadas') +
+    row(linksOk, '🔗 Enlaces', `${broken.length} roto(s) · ${warns.length} aviso(s)`) +
+    (excluded.length ? `<p>⚠️ Excluidos del paquete por sensibles: ${excluded.map(esc).join(', ')}</p>` : '') +
+    (seoFiles.length ? '<p>✔ 🗺️ sitemap.xml + robots.txt generados para el paquete</p>' : '') +
+    (broken.length ? '<ul>' + broken.slice(0, 8).map((b) => `<li><code>${esc(b)}</code></li>`).join('') + '</ul>' : '') +
+    (gatesOk || force
+      ? `<p><b>🎉 Puertas ${gatesOk ? 'en verde' : 'forzadas'}: descargando el paquete…</b></p>`
+      : '<p><b>❌ Puerta cerrada:</b> corrige lo anterior o marca «Forzar» (como <code>--force</code> en la CLI).</p>');
+  if (!gatesOk && !force) return;
+  const report = { generatedAt: new Date().toISOString(), project: 'web', url: base || null, forced: !gatesOk, steps: { audit: { score: auditScore, ok: auditOk }, links: { broken: broken.length, warnings: warns.length, ok: linksOk }, seo: { ok: seoFiles.length > 0 } }, excluded, files: names };
+  const entries = bundleFiles.filter((f) => !BUNDLE_SENSITIVE(f.name.split('/').pop())).map((f) => ({ name: clean(f.name), content: f.content }));
+  entries.push(...seoFiles, { name: 'bundle-report.json', content: JSON.stringify(report, null, 2) + '\n' });
+  const blob = makeZip(entries);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `paquete-${new Date().toISOString().slice(0, 10)}.zip`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('📦 Paquete descargado');
+}
+$('#bundle-form')?.addEventListener('submit', (e) => { e.preventDefault(); runBundleWeb(); });
 
 /* ---------- 10 · VERIFICADOR DE ENLACES ---------- */
 function checkLinksWeb() {
