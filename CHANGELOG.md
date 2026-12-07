@@ -1,5 +1,10 @@
 # 📝 Notas de versión — Urukais KLick
 
+## 🚀 v1.5.1 — Hotfix: assets versionados anti-caché
+
+- **Caché mixta resuelta:** `index.html` referencia `css/styles.css?v=1.5.1` y `js/app.js?v=1.5.1`. Sin esto, el navegador podía servir el HTML nuevo con el JS/CSS viejos en caché (la pestaña 13 se veía pero no respondía). Al cambiar la versión en cada release, el navegador siempre descarga el conjunto coherente. *Recordatorio de mantenimiento: subir el `?v=` en cada release.*
+
+
 ## 🚀 v1.5.0 — Módulo 13: Comparativa y frescura entre auditorías (en preparación)
 
 - **Nuevo módulo 13** (`scripts/audit-diff.js` + pestaña web «13 · Comparar»): compara dos informes del auditor —variación de puntuación y por categoría, incidencias resueltas/nuevas/persistentes— y añade **frescura de artefactos** (informes, `sitemap.xml`, `llms.txt`, `structured-data.json`, `informe-cliente.html`…) frente al archivo del proyecto más reciente, con aviso si un artefacto se quedó viejo tras los últimos cambios. Incluye **resumen para el cliente** en lenguaje de negocio, sin promesas de rankings. Opciones: `--carpeta`, `--out`, `--json`, `--dias`.
