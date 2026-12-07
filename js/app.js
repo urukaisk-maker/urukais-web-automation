@@ -644,11 +644,14 @@ function checkLinksWeb() {
     if (!ref) continue;
     total++;
     if (tag === 'a' && /_blank/i.test(get('target')) && !/\bnoopener\b/i.test(get('rel'))) warns.push(ref + ': target="_blank" sin rel="noopener"');
-    if (/^(mailto:|tel:|javascript:|data:)/i.test(ref)) continue;
+    if (/^javascript:/i.test(ref)) { warns.push(ref + ': esquema javascript: peligroso'); continue; }
+    if (/^data:/i.test(ref)) { if (!((tag === 'img' || (tag === 'link' && /icon/i.test(get('rel')))) && /^data:image\//i.test(ref))) warns.push(ref + ': esquema data: a revisar'); continue; }
+    if (/^(mailto:|tel:)/i.test(ref)) continue;
     if (ref.startsWith('#')) { if (ref.length > 1 && !ids.has(ref.slice(1))) broken.push(ref + ': ancla sin destino (id inexistente)'); continue; }
-    if (/^(https?:)?\/\//i.test(ref)) { if (/^http:\/\//i.test(ref)) warns.push(ref + ': recurso externo por HTTP (sin HTTPS)'); continue; }
+    if (/^(https?:)?\/\//i.test(ref)) { if (/^http:\/\//i.test(ref)) warns.push(ref + ': recurso externo por HTTP (sin HTTPS)'); if ((tag === 'script' || (tag === 'link' && /stylesheet/i.test(get('rel')))) && !get('integrity')) warns.push(ref + ': recurso externo sin SRI (integrity)'); continue; }
     const pathPart = (ref.split('#')[0].split('?')[0] || '').replace(/^\//, '').replace(/^\.\//, '');
     if (!pathPart) continue;
+    if (ref.startsWith('/')) warns.push(ref + ': ruta absoluta (depende de la base del hosting)');
     if (files.size) { if (!files.has(pathPart) && !files.has(pathPart.replace(/\/$/, '') + '/index.html')) broken.push(ref + ': destino no está en tu lista de archivos'); }
     else unchecked.push(ref);
   }

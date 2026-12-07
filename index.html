@@ -90,7 +90,7 @@
     <button data-tab="ai">9 · IA Ready</button>
     <button data-tab="links">10 · Enlaces</button>
   </nav>
-  <a class="btn small ghost" href="INSTRUCCIONES.md" target="_blank" rel="noopener">📖 Instrucciones</a>
+  <a class="btn small ghost" href="https://github.com/urukaisk-maker/urukais-web-automation/blob/main/INSTRUCCIONES.md" target="_blank" rel="noopener">📖 Instrucciones</a>
 </header>
 
 <main id="contenido">
@@ -369,7 +369,7 @@ Blog|blog.html</textarea></label>
   </div>
 <section class="panel" id="panel-links">
   <h2>🔗 10 · Verificador de enlaces y activos</h2>
-  <p class="sub">Revisa los enlaces y recursos de una página: que existan, que las anclas (#id) apunten a algo real, y que los <code>target="_blank"</code> lleven <code>rel="noopener"</code>. Equivale a <code>node scripts/link-check.js &lt;carpeta&gt;</code>.</p>
+  <p class="sub">Revisa los enlaces y recursos de una página: que existan, que las anclas (#id) apunten a algo real, y que los <code>target="_blank"</code> lleven <code>rel="noopener"</code>, sin esquemas peligrosos (<code>javascript:</code>/<code>data:</code>) ni recursos externos sin HTTPS/SRI. La CLI añade rutas absolutas según la base y archivos sensibles (`.env`, claves) antes de publicar. Equivale a <code>node scripts/link-check.js &lt;carpeta&gt;</code>.</p>
   <div class="grid2">
     <form id="links-form" class="glass">
       <label>HTML de la página<textarea id="links-html" rows="9"><nav><a href="index.html">Inicio</a> <a href="#precios">Precios</a> <a href="https://urukaisk-maker.github.io" target="_blank">GitHub</a></nav>
@@ -388,7 +388,7 @@ js/main.js</textarea></label>
 
 <footer>
   <p>⚡ <b>Urukais KLick</b> · Creado por <b>Manuel Casimiro Carrasco</b> (<a href="https://github.com/urukaisk-maker" target="_blank" rel="noopener">@urukaisk-maker</a>)</p>
-  <p class="hint">Requisitos: Node.js 18+, npm, Git y opcionalmente GitHub CLI (<code>gh</code>). <a href="INSTRUCCIONES.md">Ver instrucciones completas →</a></p>
+  <p class="hint">Requisitos: Node.js 18+, npm, Git y opcionalmente GitHub CLI (<code>gh</code>). <a href="https://github.com/urukaisk-maker/urukais-web-automation/blob/main/INSTRUCCIONES.md">Ver instrucciones completas →</a></p>
 </footer>
 <div id="toast" role="status"></div>
 <script type="module" src="js/app.js"></script>
