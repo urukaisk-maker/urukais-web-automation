@@ -1,5 +1,10 @@
 # 📝 Notas de versión — Urukais KLick
 
+## 🚀 v1.2.0 — Módulo 10: Verificador de enlaces (en preparación)
+
+- **Nuevo módulo 10** (`scripts/link-check.js` + pestaña web «10 · Enlaces»): detecta enlaces internos y activos rotos (imágenes, CSS, JS), anclas `#id` sin destino, `target="_blank"` sin `rel="noopener"` y recursos externos sin HTTPS. CLI con `--out` (JSON), `--dry-run` y código de salida 1 si hay rotos (apto para pipelines); versión web para pegar HTML y comprobar al instante.
+- **Sin solapamientos:** rendimiento/CWV/accesibilidad siguen en el auditor (módulo 2), imágenes en el 3, informes en el 8 e IA/Speculation en el 9.
+
 ## 🚀 v1.1.0 — 2026-12-06 — Módulo 9 IA Ready publicado
 
 - **Nuevo módulo 9** (`scripts/ai-ready.js` + pestaña web «9 · IA Ready»): `llms.txt` curado y coherente con `robots.txt` (excluye 404/login/carrito/api), datos estructurados Schema.org por tipo de página (WebSite/Organization en portada, BlogPosting en artículos, Product/Offer con precio real en tiendas) **sin inventar ningún dato**, y Speculation Rules seguras (prefetch por defecto con exclusiones obligatorias; prerender solo en la navegación principal).

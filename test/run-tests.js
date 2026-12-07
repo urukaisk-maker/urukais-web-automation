@@ -313,6 +313,33 @@ async function main() {
   ok(/JSON-LD mal formado/.test(aiBadMsgs), 'auditor: detecta JSON-LD mal formado');
   ok(/Prerender sin exclusiones|apuntan a rutas sensibles/.test(aiBadMsgs), 'auditor: detecta prerender sin exclusiones');
 
+  // ---------- 10. Verificador de enlaces ----------
+  section('🔗 10 · Verificador de enlaces');
+  const lkDir = path.join(TMP, 'linkcheck'); fs.mkdirSync(path.join(lkDir, 'sub'), { recursive: true });
+  fs.writeFileSync(path.join(lkDir, 'ok.png'), '');
+  fs.writeFileSync(path.join(lkDir, 'exist.html'), '<html lang="es"><head><title>Existe</title></head><body><h1>Existe</h1></body></html>');
+  fs.writeFileSync(path.join(lkDir, 'abs.html'), '<html lang="es"><head><title>Abs</title></head><body><h1>Abs</h1></body></html>');
+  fs.writeFileSync(path.join(lkDir, 'sub', 'index.html'), '<html lang="es"><head><title>Sub</title></head><body><h1>Sub</h1></body></html>');
+  fs.writeFileSync(path.join(lkDir, 'index.html'), `<html lang="es"><head><title>Links</title></head><body><h1 id="seccion">Links</h1>
+<a href="exist.html">ok</a> <a href="missing.html">roto</a> <a href="#seccion">ancla ok</a> <a href="#fantasma">ancla rota</a>
+<a href="/abs.html">absoluto</a> <a href="sub/">carpeta</a> <a href="https://example.com">ext</a> <a href="http://example.com/x">inseguro</a>
+<a href="https://example.com" target="_blank">sin rel</a> <a href="https://example.com" target="_blank" rel="noopener">con rel</a>
+<a href="mailto:hola@ejemplo.com">mail</a> <img src="ok.png" alt="ok"> <img src="gone.png" alt="roto">
+<form action="enviar.php"><button>Enviar</button></form></body></html>`);
+  const lkRun = run([path.join(ROOT, 'scripts/link-check.js'), lkDir, '--out', path.join(TMP, 'inf-links')]);
+  const lk = JSON.parse(read(path.join(TMP, 'inf-links.json')));
+  ok(lkRun.status === 1 && lk.broken === 4, `link-check detecta 4 rotos y sale con código 1 (rotos=${lk.broken})`);
+  ok(lk.warnings === 2, `link-check: 2 avisos de seguridad (http + noopener), hay ${lk.warnings}`);
+  const lkCleanDir = path.join(TMP, 'linkcheck-clean'); fs.mkdirSync(lkCleanDir, { recursive: true });
+  fs.writeFileSync(path.join(lkCleanDir, 'index.html'), '<html lang="es"><head><title>Limpio</title></head><body><a href="https://example.com" target="_blank" rel="noopener">ok</a></body></html>');
+  const lkClean = run([path.join(ROOT, 'scripts/link-check.js'), lkCleanDir]);
+  ok(lkClean.status === 0 && lkClean.out.includes('Sin enlaces rotos'), 'link-check en web limpia: exit 0 sin rotos');
+  const lkDry = run([path.join(ROOT, 'scripts/link-check.js'), lkDir, '--dry-run']);
+  ok(lkDry.status === 0 && lkDry.out.includes('Dry-run'), 'link-check --dry-run no comprueba ni falla');
+  const webLinks = read(path.join(ROOT, 'index.html')) + read(path.join(ROOT, 'js/app.js'));
+  ok(webLinks.includes('panel-links') && webLinks.includes('10 · Enlaces'), 'web: pestaña y panel del módulo 10 presentes');
+  ok(read(path.join(ROOT, 'README.md')).includes('link-check.js'), 'README: módulo 10 documentado');
+
   // ---------- Coherencia web ↔ CLI ----------
   section('🌐 Coherencia web ↔ CLI');
   const index = read(path.join(ROOT, 'index.html'));
