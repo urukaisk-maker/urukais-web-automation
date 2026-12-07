@@ -55,6 +55,7 @@ npm install
 | 10 | Verificador de enlaces y seguridad básica | `node scripts/link-check.js <carpeta> [--strict] [--external]` | `scripts/link-check.js` | Probado |
 | 11 | Sitemap y robots.txt | `node scripts/seo-files.js <carpeta> --url=https://tu-web.com` | `scripts/seo-files.js` | Probado |
 | 12 | Paquete de entrega | `node scripts/bundle.js <carpeta> --url=https://tu-web.com` | `scripts/bundle.js` | Probado |
+| 13 | Comparativa y frescura | `node scripts/audit-diff.js nuevo.json anterior.json --carpeta <proyecto>` | `scripts/audit-diff.js` | Probado |
 
 ## 📡 Investigación 2026 aplicada
 
@@ -142,6 +143,7 @@ node scripts/ai-ready.js mi-proyecto --url=https://tu-web.com --inject --specula
 node scripts/link-check.js mi-proyecto --out enlaces --strict   # --external: también URLs externas · --base=/subcarpeta: GitHub Pages
 node scripts/seo-files.js mi-proyecto --url=https://tu-web.com --dry-run   # --exclude=extra1,extra2 · --out <dir>
 node scripts/bundle.js mi-proyecto --url=https://tu-web.com   # cadena completa → ZIP listo para entregar
+node scripts/audit-diff.js informe.json informe-anterior.json --carpeta mi-proyecto   # evolución + frescura
 ```
 
 ## 🧪 Pruebas
@@ -153,7 +155,7 @@ npm install
 npm test
 ```
 
-Cubre: scaffold (4 tipos, `--dry-run`, `--docker`, `--git`, `--ai-ready` naciendo con auditoría 100/100), componentes, auditor (muestras con fallos CWV/accesibilidad, página limpia 100/100, `--fail-under`, `--lighthouse`, exención SEO en 404), optimizador (variantes e informe de pesos), Markdown (front matter e índice), monitor (200/500/caído, webhook y correo simulado), informes cruzados (también sin historial de monitor), IA Ready (`llms.txt` curado, JSON-LD por página sin inventar datos, Speculation segura) y verificador de enlaces (rotos, anclas, seguridad/SRI/sensibles, `--strict`, `--external` con servidor local y `--base`), sitemap/robots (URLs normalizadas, `lastmod` real, exclusiones, inferencia de URL) y paquete de entrega (cadena con puertas, ZIP sin sensibles, `--force`/`--skip`/`--dry-run`). Total: **137 comprobaciones**.
+Cubre: scaffold (4 tipos, `--dry-run`, `--docker`, `--git`, `--ai-ready` naciendo con auditoría 100/100), componentes, auditor (muestras con fallos CWV/accesibilidad, página limpia 100/100, `--fail-under`, `--lighthouse`, exención SEO en 404), optimizador (variantes e informe de pesos), Markdown (front matter e índice), monitor (200/500/caído, webhook y correo simulado), informes cruzados (también sin historial de monitor), IA Ready (`llms.txt` curado, JSON-LD por página sin inventar datos, Speculation segura) y verificador de enlaces (rotos, anclas, seguridad/SRI/sensibles, `--strict`, `--external` con servidor local y `--base`), sitemap/robots (URLs normalizadas, `lastmod` real, exclusiones, inferencia de URL) paquete de entrega (cadena con puertas, ZIP sin sensibles, `--force`/`--skip`/`--dry-run`) y comparativa/frescura (resueltas/nuevas/persistentes, artefactos viejos, sección Evolución en el informe). Total: **149 comprobaciones**.
 
 ## 🚀 Despliegue (GitHub Pages + cron)
 
