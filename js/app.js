@@ -1,4 +1,4 @@
-/* ⚡ Urukais KLick — app completa (8 módulos) · 100% en el navegador */
+/* ⚡ Urukais KLick — app completa (10 módulos) · 100% en el navegador */
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -22,6 +22,7 @@ const BOT_MSGS={
   monitor:'«El uptime real 24/7 lo da el cron de GitHub Actions (módulo 4), no esta pestaña. 📡»',
   report:'«Cruza la auditoría con el uptime del monitor: eso es lo que el cliente entiende. 📊»',
   ai:'«Con llms.txt + JSON-LD los agentes IA te indexan sin alucinaciones. Y con Speculation Rules, navegar es instantáneo. 🤖»',
+  links:'«Un enlace roto es un cliente perdido: comprueba antes de publicar. 🔗»',
 };
 function go(tab){
   closeMobileMenu();
@@ -627,6 +628,37 @@ $('#rep-download').addEventListener('click', ()=>download('informe-cliente.html'
 $('#rep-print').addEventListener('click', ()=>window.print());
 syncRepLabels();
 
+
+/* ---------- 10 · VERIFICADOR DE ENLACES ---------- */
+function checkLinksWeb() {
+  const html = $('#links-html').value || '';
+  const files = new Set(($('#links-files').value || '').split('\n').map((x) => x.trim().replace(/^\.?\//, '')).filter(Boolean));
+  const ids = new Set([...html.matchAll(/\bid\s*=\s*["']([^"']+)["']/gi)].map((m) => m[1]));
+  const tagRe = /<(a|link|img|script|iframe|source|form)\b[^>]*>/gi;
+  const broken = [], warns = [], unchecked = [];
+  let total = 0, m;
+  while ((m = tagRe.exec(html))) {
+    const tag = m[1].toLowerCase(), attrs = m[0];
+    const get = (n) => (attrs.match(new RegExp(n + '\\s*=\\s*["\']([^"\']*)["\']', 'i')) || [])[1] || '';
+    const ref = (tag === 'form' ? get('action') : get('href') || get('src')).trim();
+    if (!ref) continue;
+    total++;
+    if (tag === 'a' && /_blank/i.test(get('target')) && !/\bnoopener\b/i.test(get('rel'))) warns.push(ref + ': target="_blank" sin rel="noopener"');
+    if (/^(mailto:|tel:|javascript:|data:)/i.test(ref)) continue;
+    if (ref.startsWith('#')) { if (ref.length > 1 && !ids.has(ref.slice(1))) broken.push(ref + ': ancla sin destino (id inexistente)'); continue; }
+    if (/^(https?:)?\/\//i.test(ref)) { if (/^http:\/\//i.test(ref)) warns.push(ref + ': recurso externo por HTTP (sin HTTPS)'); continue; }
+    const pathPart = (ref.split('#')[0].split('?')[0] || '').replace(/^\//, '').replace(/^\.\//, '');
+    if (!pathPart) continue;
+    if (files.size) { if (!files.has(pathPart) && !files.has(pathPart.replace(/\/$/, '') + '/index.html')) broken.push(ref + ': destino no está en tu lista de archivos'); }
+    else unchecked.push(ref);
+  }
+  $('#links-result').innerHTML =
+    `<p><b>🔗 ${total} referencia(s)</b> revisadas · ✘ ${broken.length} roto(s) · ⚠️ ${warns.length} aviso(s)${unchecked.length ? ` · ❔ ${unchecked.length} sin verificar (sin lista de archivos)` : ''}</p>` +
+    (broken.length ? '<h4>✘ Rotos</h4><ul>' + broken.map((b) => `<li><code>${esc(b)}</code></li>`).join('') + '</ul>' : '<p>✅ Sin enlaces rotos.</p>') +
+    (warns.length ? '<h4>⚠️ Avisos de seguridad</h4><ul>' + warns.map((w) => `<li><code>${esc(w)}</code></li>`).join('') + '</ul>' : '') +
+    (unchecked.length ? '<p class="hint">Sin lista de archivos solo puedo verificar anclas y seguridad; usa la CLI (<code>node scripts/link-check.js &lt;carpeta&gt;</code>) para comprobar destinos en disco.</p>' : '');
+}
+$('#links-form')?.addEventListener('submit', (e) => { e.preventDefault(); checkLinksWeb(); toast('🔗 Enlaces comprobados'); });
 
 /* ---------- 9 · IA READY + SPECULATION ---------- */
 const aiFiles={llms:'',jsonld:'',spec:''}; let aiTab='llms';

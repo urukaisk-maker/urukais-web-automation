@@ -52,6 +52,7 @@ npm install
 | 7 | Monitor de sitios | `node scripts/monitor.js sites/sites.json` | `scripts/monitor.js` | Probado |
 | 8 | Informes para clientes | `node scripts/report.js informe.json informe-cliente.html` | `scripts/report.js` | Probado |
 | 9 | IA Ready + Velocidad Instantánea | `node scripts/ai-ready.js <carpeta> --inject --speculation` | `scripts/ai-ready.js` | Probado |
+| 10 | Verificador de enlaces | `node scripts/link-check.js <carpeta>` | `scripts/link-check.js` | Probado |
 
 ## 📡 Investigación 2026 aplicada
 
