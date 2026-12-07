@@ -373,6 +373,45 @@ async function main() {
   const lk3 = JSON.parse(read(path.join(TMP, 'inf-links3.json')));
   ok(lk3Run.status === 1 && lk3.broken === 1 && lk3.externalChecked === 3, `link-check --external: 404 roto, 403 aviso cauteloso (rotos=${lk3.broken}, comprobados=${lk3.externalChecked})`);
 
+  // ---------- 11. Sitemap y robots.txt ----------
+  section('🗺️ 11 · Sitemap y robots.txt');
+  const seoDir = path.join(TMP, 'seo-site'); fs.mkdirSync(path.join(seoDir, 'sub'), { recursive: true });
+  const mkPage = (rel) => fs.writeFileSync(path.join(seoDir, rel), `<html lang="es"><head><title>${rel}</title></head><body><h1>${rel}</h1></body></html>`);
+  mkPage('index.html'); mkPage('blog.html'); mkPage(path.join('sub', 'index.html'));
+  mkPage('404.html'); mkPage('informe-cliente.html'); mkPage('admin.html'); mkPage('login.html'); mkPage('carrito.html'); mkPage('extra.html');
+  const seoRun = run([path.join(ROOT, 'scripts/seo-files.js'), seoDir, '--url=https://demo.local']);
+  const sitemap = read(path.join(seoDir, 'sitemap.xml'));
+  const robots = read(path.join(seoDir, 'robots.txt'));
+  ok(seoRun.status === 0 && sitemap.startsWith('<?xml') && sitemap.includes('<loc>https://demo.local/</loc>') && sitemap.includes('<loc>https://demo.local/blog.html</loc>') && sitemap.includes('<loc>https://demo.local/sub/</loc>'), 'sitemap: URLs normalizadas (raíz, página y subcarpeta)');
+  const blogMtime = fs.statSync(path.join(seoDir, 'blog.html')).mtime.toISOString().slice(0, 10);
+  ok(sitemap.includes(`<lastmod>${blogMtime}</lastmod>`), 'sitemap: lastmod con la fecha real del archivo');
+  ok(!sitemap.includes('404.html') && !sitemap.includes('informe-cliente') && !sitemap.includes('admin.html') && !sitemap.includes('login.html') && !sitemap.includes('carrito.html'), 'sitemap: excluye 404, informes y rutas sensibles');
+  ok(robots.includes('Sitemap: https://demo.local/sitemap.xml'), 'robots: línea Sitemap coherente con la URL canónica');
+  ok(robots.includes('User-agent: *') && robots.includes('Allow: /') && robots.includes('Disallow: /admin/'), 'robots: base Allow + Disallow de sensibles');
+  const seoInfDir = path.join(TMP, 'seo-infer'); fs.mkdirSync(seoInfDir, { recursive: true });
+  fs.writeFileSync(path.join(seoInfDir, 'index.html'), '<html lang="es"><head><title>I</title></head><body><h1>I</h1></body></html>');
+  fs.writeFileSync(path.join(seoInfDir, 'structured-data.json'), JSON.stringify({ '@context': 'https://schema.org', '@graph': [{ '@type': 'WebSite', url: 'https://inferida.test/' }] }));
+  const seoInf = run([path.join(ROOT, 'scripts/seo-files.js'), seoInfDir]);
+  ok(seoInf.status === 0 && read(path.join(seoInfDir, 'sitemap.xml')).includes('<loc>https://inferida.test/</loc>'), 'URL inferida de structured-data.json sin --url');
+  const seoLlmsDir = path.join(TMP, 'seo-llms'); fs.mkdirSync(seoLlmsDir, { recursive: true });
+  fs.writeFileSync(path.join(seoLlmsDir, 'index.html'), '<html lang="es"><head><title>I</title></head><body><h1>I</h1></body></html>');
+  fs.writeFileSync(path.join(seoLlmsDir, 'llms.txt'), '# Sitio\n\n> Desc.\n\nURL: https://desde-llms.test/\n');
+  const seoLlms = run([path.join(ROOT, 'scripts/seo-files.js'), seoLlmsDir]);
+  ok(seoLlms.status === 0 && read(path.join(seoLlmsDir, 'robots.txt')).includes('Sitemap: https://desde-llms.test/sitemap.xml'), 'URL inferida de llms.txt sin --url');
+  const seoNoDir = path.join(TMP, 'seo-nourl'); fs.mkdirSync(seoNoDir, { recursive: true });
+  fs.writeFileSync(path.join(seoNoDir, 'index.html'), '<html lang="es"><head><title>I</title></head><body><h1>I</h1></body></html>');
+  const seoNo = run([path.join(ROOT, 'scripts/seo-files.js'), seoNoDir]);
+  ok(seoNo.status === 1 && seoNo.out.includes('--url='), 'sin URL ni ficheros del módulo 9: error claro pidiendo --url');
+  const seoDryDir = path.join(TMP, 'seo-dry'); fs.mkdirSync(seoDryDir, { recursive: true });
+  fs.writeFileSync(path.join(seoDryDir, 'index.html'), '<html lang="es"><head><title>D</title></head><body><h1>D</h1></body></html>');
+  const seoDry = run([path.join(ROOT, 'scripts/seo-files.js'), seoDryDir, '--url=https://demo.local', '--dry-run']);
+  ok(seoDry.status === 0 && seoDry.out.includes('Dry-run') && !exists(path.join(seoDryDir, 'sitemap.xml')) && !exists(path.join(seoDryDir, 'robots.txt')), '--dry-run previsualiza sin escribir archivos');
+  const seoEx = run([path.join(ROOT, 'scripts/seo-files.js'), seoDir, '--url=https://demo.local', '--exclude=extra']);
+  ok(seoEx.status === 0 && !read(path.join(seoDir, 'sitemap.xml')).includes('extra.html'), '--exclude elimina páginas extra del sitemap');
+  const webSeo = read(path.join(ROOT, 'index.html'));
+  ok(webSeo.includes('panel-seo') && webSeo.includes('11 · SEO'), 'web: pestaña y panel del módulo 11 presentes');
+  ok(read(path.join(ROOT, 'README.md')).includes('seo-files.js'), 'README: módulo 11 documentado');
+
   // ---------- Coherencia web ↔ CLI ----------
   section('🌐 Coherencia web ↔ CLI');
   const index = read(path.join(ROOT, 'index.html'));

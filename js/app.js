@@ -1,4 +1,4 @@
-/* ⚡ Urukais KLick — app completa (10 módulos) · 100% en el navegador */
+/* ⚡ Urukais KLick — app completa (11 módulos) · 100% en el navegador */
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -23,6 +23,7 @@ const BOT_MSGS={
   report:'«Cruza la auditoría con el uptime del monitor: eso es lo que el cliente entiende. 📊»',
   ai:'«Con llms.txt + JSON-LD los agentes IA te indexan sin alucinaciones. Y con Speculation Rules, navegar es instantáneo. 🤖»',
   links:'«Un enlace roto es un cliente perdido: comprueba antes de publicar. 🔗»',
+  seo:'«Sitemap para Google, llms.txt para la IA: que te encuentren en todas partes. 🗺️»',
 };
 function go(tab){
   closeMobileMenu();
@@ -628,6 +629,43 @@ $('#rep-download').addEventListener('click', ()=>download('informe-cliente.html'
 $('#rep-print').addEventListener('click', ()=>window.print());
 syncRepLabels();
 
+
+/* ---------- 11 · SITEMAP + ROBOTS ---------- */
+let seoCurrent = { name: 'sitemap.xml', text: '' };
+function buildSeoFiles() {
+  const base = ($('#seo-url').value || '').trim().replace(/\/+$/, '');
+  const pages = ($('#seo-pages').value || '').split('\n').map((x) => x.trim()).filter(Boolean);
+  const extra = ($('#seo-exclude').value || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const SENS = /(404|login|logout|sign-?in|sign-?up|register|registro|cart|carrito|checkout|admin|dashboard|privado|private|draft|borrador|api)/i;
+  const incl = [], excl = [];
+  for (const rel0 of pages) {
+    const rel = rel0.replace(/^\//, '');
+    const bn = rel.split('/').pop();
+    if (bn === '404.html' || bn === 'informe-cliente.html' || SENS.test(rel) || extra.some((x) => rel.includes(x))) { excl.push(rel); continue; }
+    incl.push(rel === 'index.html' ? base + '/' : rel.endsWith('/index.html') ? base + '/' + rel.slice(0, -'index.html'.length) : base + '/' + rel);
+  }
+  incl.sort();
+  const today = new Date().toISOString().slice(0, 10);
+  const escX = (v) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${incl.map((u) => `  <url>\n    <loc>${escX(u)}</loc>\n    <lastmod>${today}</lastmod>\n  </url>`).join('\n')}\n</urlset>`;
+  const disallows = [...new Set(['/admin/', '/api/', '/carrito/', '/checkout/', '/dashboard/', '/login', '/logout', '/privado/', '/private/', '/registro', ...excl.map((r) => '/' + r)])].sort();
+  const robots = `# Generado con Urukais KLick (scripts/seo-files.js)\nUser-agent: *\nAllow: /\n${disallows.map((d) => `Disallow: ${d}`).join('\n')}\n\nSitemap: ${base}/sitemap.xml`;
+  seoCurrent = { name: 'sitemap.xml', text: sitemap };
+  $('#seo-code').textContent = sitemap;
+  $$('#panel-seo [data-st]').forEach((b) => b.classList.toggle('active', b.dataset.st === 'sitemap'));
+  $('#seo-badge').textContent = `✔ ${incl.length} URL(s) incluida(s) · ${excl.length} excluida(s)${excl.length ? ' (' + excl.join(', ') + ')' : ''}. En la CLI, <lastmod> usa la fecha real de cada archivo.`;
+  return { sitemap, robots };
+}
+$('#seo-form')?.addEventListener('submit', (e) => { e.preventDefault(); buildSeoFiles(); toast('🗺️ Sitemap y robots generados'); });
+$$('#panel-seo [data-st]').forEach((b) => b.addEventListener('click', () => {
+  const built = buildSeoFiles();
+  seoCurrent = b.dataset.st === 'robots' ? { name: 'robots.txt', text: built.robots } : { name: 'sitemap.xml', text: built.sitemap };
+  $('#seo-code').textContent = seoCurrent.text;
+  $$('#panel-seo [data-st]').forEach((x) => x.classList.toggle('active', x === b));
+}));
+$('#seo-copy')?.addEventListener('click', () => copyText(seoCurrent.text));
+$('#seo-download')?.addEventListener('click', () => download(seoCurrent.name, seoCurrent.text));
+buildSeoFiles();
 
 /* ---------- 10 · VERIFICADOR DE ENLACES ---------- */
 function checkLinksWeb() {
