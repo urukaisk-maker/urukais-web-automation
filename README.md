@@ -4,7 +4,7 @@
 
 > **Tu nave de desarrollo web a la velocidad de un KLick** 🚀
 
-Herramientas de automatización para el desarrollo web profesional: desde crear un proyecto hasta revisarlo, optimizarlo, desplegarlo, vigilarlo e informar a clientes, con menos trabajo repetitivo.
+Herramientas de automatización para el desarrollo web profesional: desde crear un proyecto hasta revisarlo, optimizarlo, desplegarlo, verificar sus enlaces y su disponibilidad, e informar a clientes, con menos trabajo repetitivo.
 
 > Proyecto creado por **Manuel Casimiro Carrasco** ([@urukaisk-maker](https://github.com/urukaisk-maker)).
 
@@ -52,7 +52,7 @@ npm install
 | 7 | Monitor de sitios | `node scripts/monitor.js sites/sites.json` | `scripts/monitor.js` | Probado |
 | 8 | Informes para clientes | `node scripts/report.js informe.json informe-cliente.html` | `scripts/report.js` | Probado |
 | 9 | IA Ready + Velocidad Instantánea | `node scripts/ai-ready.js <carpeta> --inject --speculation` | `scripts/ai-ready.js` | Probado |
-| 10 | Verificador de enlaces | `node scripts/link-check.js <carpeta>` | `scripts/link-check.js` | Probado |
+| 10 | Verificador de enlaces y seguridad básica | `node scripts/link-check.js <carpeta> [--strict] [--external]` | `scripts/link-check.js` | Probado |
 
 ## 📡 Investigación 2026 aplicada
 
@@ -69,7 +69,7 @@ Tras investigar el estado del rendimiento web en 2026, los módulos se alinean c
 
 ## 🌐 Modo web (anime-futurista)
 
-La portada `index.html` es una app web con los 8 módulos funcionando en el navegador (sin subir datos a ningún servidor):
+La portada `index.html` es una app web con los 10 módulos funcionando en el navegador (sin subir datos a ningún servidor):
 
 ![Ciudad futurista anime: la web de Urukais KLick en el navegador](assets/img/ciudad-futura.jpg)
 
@@ -109,6 +109,13 @@ Crear un componente:
 node scripts/component.js TarjetaProducto
 ```
 
+Preparar la web para buscadores/IA y comprobar enlaces y seguridad antes de publicar:
+
+```bash
+node scripts/ai-ready.js mi-proyecto --url=https://tu-web.com --inject --speculation
+node scripts/link-check.js mi-proyecto --strict
+```
+
 Convertir Markdown a HTML e informar a un cliente:
 
 ```bash
@@ -128,6 +135,8 @@ node scripts/audit.js mi-proyecto --out informe --fail-under=80 --lighthouse
 node scripts/optimize-images.js assets/img dist/img --quality=80 --widths=480,800,1200 --formats=avif,webp
 node scripts/monitor.js sites/sites.json --watch=60      # continuo (sin --watch: puntual)
 node scripts/report.js informe.json informe-cliente.html monitor-history.json
+node scripts/ai-ready.js mi-proyecto --url=https://tu-web.com --inject --speculation
+node scripts/link-check.js mi-proyecto --out enlaces --strict   # --external: también URLs externas · --base=/subcarpeta: GitHub Pages
 ```
 
 ## 🧪 Pruebas
@@ -139,7 +148,7 @@ npm install
 npm test
 ```
 
-Cubre: scaffold (4 tipos, `--dry-run`, `--docker`, `--git`), componentes, auditor (muestras con fallos CWV/accesibilidad, página limpia 100/100, `--fail-under`, `--lighthouse`), optimizador (variantes e informe de pesos), Markdown (front matter e índice), monitor (200/500/caído, webhook y correo simulado) e informes cruzados.
+Cubre: scaffold (4 tipos, `--dry-run`, `--docker`, `--git`, `--ai-ready` naciendo con auditoría 100/100), componentes, auditor (muestras con fallos CWV/accesibilidad, página limpia 100/100, `--fail-under`, `--lighthouse`, exención SEO en 404), optimizador (variantes e informe de pesos), Markdown (front matter e índice), monitor (200/500/caído, webhook y correo simulado), informes cruzados (también sin historial de monitor), IA Ready (`llms.txt` curado, JSON-LD por página sin inventar datos, Speculation segura) y verificador de enlaces (rotos, anclas, seguridad/SRI/sensibles, `--strict`, `--external` con servidor local y `--base`). Total: **114 comprobaciones**.
 
 ## 🚀 Despliegue (GitHub Pages + cron)
 
@@ -147,7 +156,7 @@ Cubre: scaffold (4 tipos, `--dry-run`, `--docker`, `--git`), componentes, audito
 
 El ciclo completo ya está montado y validado en la *pull request* (jobs `calidad` y `vista-previa` en verde ✅):
 
-1. **Fusiona la PR** `urukais-klick-anime-futurista` → `main`: `gh pr merge 1 --merge`
+1. **Fusiona la PR** de tu rama `urukais-klick-anime-futurista` → `main`: `gh pr merge <nº> --merge`
 2. **GitHub Pages** ya está activado como *workflow* en este repo: al fusionar, el job `publicar` despliega solo en https://urukaisk-maker.github.io/urukais-web-automation/
 3. **Monitor programado:** el workflow [`monitor.yml`](.github/workflows/monitor.yml) comprueba los sitios cada hora (cron) — prueba inmediata en *Actions → Monitor horario → Run workflow*
 4. **Secretos opcionales:** `SLACK_WEBHOOK_URL`, `WEBHOOK_URL`, `MONITOR_EMAIL` en *Settings → Secrets and variables → Actions*
@@ -159,6 +168,7 @@ El ciclo completo ya está montado y validado en la *pull request* (jobs `calida
 - **Auditor:** las comprobaciones son heurísticas y básicas. No sustituyen a Lighthouse ni a una auditoría completa de accesibilidad.
 - **Optimizador:** requiere `npm install` antes de ejecutarse.
 - **Monitor:** alertas por Slack (`SLACK_WEBHOOK_URL`), webhook genérico (`WEBHOOK_URL`) o correo (`MONITOR_EMAIL`, vía `sendmail`/`mail` si están instalados; si no, quedan en `alertas-email.log`). El uptime 24/7 real lo da el cron de GitHub Actions, no la pestaña del navegador.
+- **Verificador de enlaces:** reglas estáticas pre-publicación (rutas, anclas y seguridad básica); no sustituye un escáner de penetración ni revisa cabeceras del servidor. Los enlaces externos solo se comprueban con `--external` (timeout y cautela ante antibots).
 - **Pipeline:** la publicación en GitHub Pages requiere activar *Settings → Pages → Source → GitHub Actions* (ya activado en este repo). El workflow `monitor.yml` comprueba los sitios cada hora vía cron; prueba inmediata en *Actions → Monitor horario → Run workflow*.
 - **Verificación tras fusionar a `main`:** job `publicar` en verde, URL pública de Pages accesible y primera ejecución del cron (ver `CHANGELOG.md`).
 
