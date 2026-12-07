@@ -49,11 +49,12 @@ node scripts/monitor.js sites/sites.json
 node scripts/report.js informe/informe.json informe-cliente.html
 node scripts/ai-ready.js mi-proyecto --url=https://tu-web.com --inject --speculation
 node scripts/link-check.js mi-proyecto --strict
+node scripts/seo-files.js mi-proyecto --url=https://tu-web.com
 ```
 
 ---
 
-## 3. Los 10 módulos, uno a uno
+## 3. Los 11 módulos, uno a uno
 
 ### 1️⃣ Generador de proyectos — `scripts/scaffold.js`
 
@@ -172,6 +173,19 @@ node scripts/link-check.js mi-proyecto --external --base=/mi-proyecto
 
 ---
 
+### 🗺️ Sitemap y robots.txt — `scripts/seo-files.js`
+
+La capa de descubrimiento para buscadores clásicos, alineada con el `llms.txt` del módulo 9: genera `sitemap.xml` con las URLs reales de tu sitio (normalizadas —raíz `/`, subcarpetas `/dir/`, páginas `/ruta.html`— con `<lastmod>` de la fecha real de cada archivo) y un `robots.txt` con `Allow: /` general, `Disallow:` en las rutas sensibles y la línea `Sitemap:` al final. Excluye `404.html`, informes y rutas utilitarias; la URL canónica se infiere de `structured-data.json` o `llms.txt` si no pasas `--url`:
+
+```bash
+node scripts/seo-files.js mi-proyecto --url=https://tu-web.com
+node scripts/seo-files.js mi-proyecto --dry-run --exclude=borradores
+```
+
+En la web (pestaña **11**) pegas tu URL y la lista de páginas.
+
+---
+
 ## 4. 🎨 Diseño anime-futurista: cómo personalizarlo
 
 Todo el estilo vive en **`css/styles.css`** con variables CSS. Cambia estos valores y toda la web se transforma:
@@ -202,11 +216,13 @@ node scripts/optimize-images.js assets/img dist/img
 node scripts/ai-ready.js mi-proyecto --url=https://tu-web.com --inject --speculation
 # 5. Verificar enlaces y seguridad antes de publicar
 node scripts/link-check.js mi-proyecto --strict
-# 6. Desplegar: push a main con el deploy.yml en .github/workflows/
+# 6. Descubrimiento (sitemap.xml + robots.txt)
+node scripts/seo-files.js mi-proyecto --url=https://tu-web.com
+# 7. Desplegar: push a main con el deploy.yml en .github/workflows/
 git add . && git commit -m "🚀 Mi web del futuro" && git push
-# 7. Vigilar
+# 8. Vigilar
 node scripts/monitor.js sites/sites.json
-# 8. Informar al cliente
+# 9. Informar al cliente
 node scripts/report.js informe/informe.json informe-cliente.html
 ```
 
@@ -234,6 +250,7 @@ node scripts/report.js informe/informe.json informe-cliente.html
 
 - **Auditor:** heurísticas básicas; no sustituye a Lighthouse ni a una auditoría completa de accesibilidad.
 - **Verificador de enlaces:** reglas estáticas pre-publicación; no es un escáner de penetración ni revisa cabeceras del servidor. Los enlaces externos solo se comprueban con `--external`.
+- **Sitemap/robots:** se generan desde los HTML reales y la URL canónica indicada; si tu servidor usa URLs limpias sin `.html`, ajusta las `<loc>` tras generar.
 - **Optimizador (terminal):** requiere `npm install` antes de ejecutarse (paquete `sharp`).
 - **Monitor:** las alertas Slack requieren `SLACK_WEBHOOK_URL`; las de correo están pendientes.
 - **Pipeline:** GitHub Pages requiere activar *Settings → Pages → Source → GitHub Actions* (ya activado en este repo).

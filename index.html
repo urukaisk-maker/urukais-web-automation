@@ -89,6 +89,7 @@
     <button data-tab="report">8 · Informes</button>
     <button data-tab="ai">9 · IA Ready</button>
     <button data-tab="links">10 · Enlaces</button>
+    <button data-tab="seo">11 · SEO</button>
   </nav>
   <a class="btn small ghost" href="https://github.com/urukaisk-maker/urukais-web-automation/blob/main/INSTRUCCIONES.md" target="_blank" rel="noopener">📖 Instrucciones</a>
 </header>
@@ -107,7 +108,7 @@
       </div>
       <p class="credit">Proyecto creado por <b>Manuel Casimiro Carrasco</b> · <a href="https://github.com/urukaisk-maker" target="_blank" rel="noopener">@urukaisk-maker</a></p>
       <div class="stats">
-        <div><b>10</b><span>módulos</span></div><div><b>100%</b><span>en tu navegador</span></div><div><b>0</b><span>registro necesario</span></div><div><b>Cron</b><span>monitor programado</span></div>
+        <div><b>11</b><span>módulos</span></div><div><b>100%</b><span>en tu navegador</span></div><div><b>0</b><span>registro necesario</span></div><div><b>Cron</b><span>monitor programado</span></div>
       </div>
     </div>
     <div class="hero-img">
@@ -118,7 +119,7 @@
     </div>
   </div>
 
-  <h2 class="section-title">🛰️ Los 10 módulos de la nave</h2>
+  <h2 class="section-title">🛰️ Los 11 módulos de la nave</h2>
   <div class="cards">
     <button class="card" data-goto="scaffold"><span class="card-ico">🏗️</span><h3>1 · Generador de proyectos</h3><p>Crea landings, portafolios, tiendas y blogs listos para usar y descárgalos en .zip.</p><span class="tag ok">Probado</span></button>
     <button class="card" data-goto="audit"><span class="card-ico">🔍</span><h3>2 · Auditor de calidad</h3><p>Revisa SEO, accesibilidad y buenas prácticas de cualquier HTML. Puntuación 0–100.</p><span class="tag ok">Probado</span></button>
@@ -130,13 +131,14 @@
     <button class="card" data-goto="report"><span class="card-ico">📊</span><h3>8 · Informes para clientes</h3><p>Convierte la auditoría en un informe profesional descargable para tu cliente.</p><span class="tag ok">Probado</span></button>
     <button class="card" data-goto="ai"><span class="card-ico">🤖</span><h3>9 · IA Ready + Velocidad Instantánea</h3><p>Genera llms.txt y JSON-LD para agentes IA, añade Speculation Rules y la insignia de Web Ligera en los informes.</p><span class="tag ok">Probado</span></button>
     <button class="card" data-goto="links"><span class="card-ico">🔗</span><h3>10 · Verificador de enlaces</h3><p>Detecta enlaces rotos, anclas muertas y target="_blank" sin rel="noopener" antes de publicar.</p><span class="tag ok">Probado</span></button>
+    <button class="card" data-goto="seo"><span class="card-ico">🗺️</span><h3>11 · Sitemap y robots.txt</h3><p>Genera el sitemap y el robots.txt desde tus páginas reales, en sintonía con el llms.txt del módulo 9.</p><span class="tag ok">Probado</span></button>
   </div>
 
   <div class="cwv">
     <img src="assets/img/panel-cwv.jpg" width="1408" height="768" loading="lazy" decoding="async" alt="Panel holográfico de métricas de rendimiento web">
     <div class="cwv-text">
       <h3>📡 Investigación 2026 aplicada a este proyecto</h3>
-      <p>Los 10 módulos se alinean con lo que mide Google hoy:</p>
+      <p>Los 11 módulos se alinean con lo que mide Google hoy:</p>
       <ul class="cwv-list">
         <li>🎯 <b>LCP ≤ 2,5s</b> · <b>INP ≤ 200ms</b> · <b>CLS ≤ 0,1</b> — el auditor los vigila por categoría.</li>
         <li>🖼️ <b>AVIF primero, WebP de respaldo</b> (soportado por ~95% de navegadores en 2026) y variantes responsive 480/800/1200.</li>
@@ -383,6 +385,28 @@ js/main.js</textarea></label>
     <div class="glass"><h3>👀 Resultado</h3><div id="links-result"><p class="hint">Pulsa «Comprobar enlaces» para ver el diagnóstico.</p></div></div>
   </div>
 </section>
+<section class="panel" id="panel-seo">
+  <h2>🗺️ 11 · Sitemap y robots.txt</h2>
+  <p class="sub">Genera <code>sitemap.xml</code> y <code>robots.txt</code> desde tus páginas reales, alineados con el <code>llms.txt</code> del módulo 9. Equivale a <code>node scripts/seo-files.js &lt;carpeta&gt; --url=https://tu-web.com</code>.</p>
+  <div class="grid2">
+    <form id="seo-form" class="glass">
+      <label>URL canónica<input id="seo-url" type="url" value="https://demo.local"></label>
+      <label>Páginas HTML (una por línea)<textarea id="seo-pages" rows="7">index.html
+blog.html
+admin.html
+404.html
+informe-cliente.html</textarea></label>
+      <label>Exclusiones extra (separadas por comas)<input id="seo-exclude" placeholder="privado, borradores"></label>
+      <button class="btn primary" type="submit">🗺️ Generar sitemap y robots</button>
+      <p class="hint">En la web, <code>lastmod</code> usa la fecha de hoy; la CLI usa la fecha real de cada archivo. Si omites la URL en CLI, se infiere de <code>structured-data.json</code> o <code>llms.txt</code>.</p>
+    </form>
+    <div class="glass"><h3>👀 Vista previa</h3>
+      <div class="code-tabs"><button data-st="sitemap" class="active">sitemap.xml</button><button data-st="robots">robots.txt</button><button id="seo-copy" class="btn small ghost">📋 Copiar</button><button id="seo-download" class="btn small ghost">⬇️ Descargar</button></div>
+      <pre id="seo-code" class="code-view"></pre>
+      <div id="seo-badge" class="hint"></div>
+    </div>
+  </div>
+</section>
 </section>
 </main>
 
@@ -397,7 +421,7 @@ js/main.js</textarea></label>
     <a href="https://github.com/urukaisk-maker/urukais-web-automation/releases" target="_blank" rel="noopener">🚀 Releases</a>
     <a href="https://github.com/urukaisk-maker/urukais-web-automation/actions" target="_blank" rel="noopener">⚙️ GitHub Actions</a>
   </nav>
-  <p class="hint">10 módulos · 114 pruebas automáticas · Monitor horario vía GitHub Actions · Hecho en Garuda Linux 🐧</p>
+  <p class="hint">11 módulos · 126 pruebas automáticas · Monitor horario vía GitHub Actions · Hecho en Garuda Linux 🐧</p>
 </footer>
 <div id="toast" role="status"></div>
 <script type="module" src="js/app.js"></script>

@@ -1,5 +1,11 @@
 # 📝 Notas de versión — Urukais KLick
 
+## 🚀 v1.3.0 — Módulo 11: Sitemap y robots.txt (en preparación)
+
+- **Nuevo módulo 11** (`scripts/seo-files.js` + pestaña web «11 · SEO»): genera `sitemap.xml` (URLs reales normalizadas —raíz `/`, subcarpetas `/dir/`, páginas `/ruta.html`— con `<lastmod>` de la fecha real de cada archivo) y `robots.txt` (`Allow: /` general + `Disallow:` en rutas sensibles + línea `Sitemap:`), en sintonía con el `llms.txt` del módulo 9. Excluye `404.html`, informes y rutas utilitarias/sensibles; la URL canónica se infiere de `structured-data.json`/`llms.txt` si no se pasa `--url`. Opciones: `--dry-run`, `--out <dir>` y `--exclude=<lista>`.
+- **Sin solapamientos:** el contenido para IA sigue en el módulo 9, la verificación de enlaces en el 10; este módulo cubre solo descubrimiento clásico (sitemap/robots).
+
+
 ## 🚀 v1.2.0 — Módulo 10: Verificador de enlaces (en preparación)
 
 - **Nuevo módulo 10** (`scripts/link-check.js` + pestaña web «10 · Enlaces»): verificador de integridad de rutas/enlaces e higiene básica de seguridad. Detecta destinos internos inexistentes (páginas, imágenes, CSS, JS, `action`), anclas `#id` sin destino, rutas absolutas dependientes de la base (`--base=/subcarpeta` en GitHub Pages), esquemas peligrosos (`javascript:`/`data:`), `target="_blank"` sin `rel="noopener"`, recursos externos sin HTTPS y scripts/estilos externos sin SRI (`integrity`). Escaneo de archivos sensibles (`.env`, claves, `.bak`, logs, `node_modules`/`.git`) antes de publicar. Opciones: `--out` (JSON/MD/HTML), `--json`, `--strict` (falla también con avisos), `--external` (comprobación externa con timeout y cautela ante antibots) y `--dry-run`. Versión web para pegar HTML y comprobar al instante.
