@@ -43,7 +43,10 @@ tar -C "$FUENTE" --exclude=.git --exclude=node_modules -cf - . | tar -C "$DESTIN
 # 3) Commit (solo si hay cambios)
 git config user.name  >/dev/null 2>&1 || git config user.name "urukaisk-maker"
 git config user.email >/dev/null 2>&1 || git config user.email "urukaisk-maker@users.noreply.github.com"
-git add -A
+# Añade solo los archivos del paquete + cambios en archivos ya versionados.
+# Así, un archivo suelto creado por accidente en la carpeta no se cuela en el commit.
+git add -u
+(cd "$FUENTE" && find . -type f -not -path './node_modules/*' -not -path './.git/*' | sed 's|^\./||') | while IFS= read -r f; do git add -- "$f" 2>/dev/null || true; done
 if git diff --cached --quiet; then
   echo "ℹ️  Nada nuevo que commitear (los archivos ya estaban)."
 else
